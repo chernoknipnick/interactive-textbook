@@ -105,6 +105,8 @@ def build_search_index(output):
     for i in range(1,len(panels),2):
         number=panels[i];text=compact(Document(panels[i+1].split('<script',1)[0]).root.text());records.append({"t":names[int(number)-1],"u":"#"+number,"c":"Базы данных и SQL","k":"Лекция","s":text[:200],"text":text})
     # A shared word dictionary with document bitsets avoids repeating the full lectures.
+    # Assign short document IDs to longer texts to keep postings compact.
+    records.sort(key=lambda record: len(record["text"]), reverse=True)
     terms={}
     for index,record in enumerate(records):
         for word in set(re.findall(r"[\w]+",record.pop("text").lower().replace("ё","е"))):

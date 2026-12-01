@@ -129,6 +129,26 @@ def legend(html=None):
     return f'<ul class="legend" aria-label="Цветовые группы терминов">{items}</ul>'
 
 
+def practice_group(anchor, title, programs, works):
+    rows = []
+    for code, name, hours, result, lecture, handout in works:
+        links = []
+        if handout:
+            links.append(f'<a href="{handout}">Открыть задание</a>')
+        links.append(f'<a href="{lecture_href(lecture)}">Лекция {lecture}</a>')
+        rows.append(f"""<li class="practice-entry">
+          <div class="practice-id"><strong>{code}</strong><span>{hours} ак. ч.</span></div>
+          <div class="practice-detail"><h4>{escape(name)}</h4><p>{escape(result)}</p></div>
+          <div class="practice-materials">{''.join(links)}</div>
+        </li>""")
+    total = sum(work[2] for work in works)
+    return f"""<section class="key practice-group" id="{anchor}" aria-labelledby="{anchor}-title">
+      <h3 id="{anchor}-title">{title}</h3>
+      <p>{programs} · {len(works)} работ · {total} ак. ч.</p>
+      <ol class="practice-list">{''.join(rows)}</ol>
+    </section>"""
+
+
 def build_home():
     groups = []
     for block, start, end, description, target, assessment in (
@@ -144,26 +164,20 @@ def build_home():
         groups.append(f'<section class="topic" id="block-{block}"><span id="semester-{block}"></span><h2>Блок {block}</h2>'
                       f'<p>Темы {start:02d}–{end:02d}. {description}</p><a class="primary" href="{target}.html">{assessment} · вопросы и ответы</a>'
                       f'<ol>{"".join(links)}</ol></section>')
-    practice_rows = "".join(
-        '<tr><th scope="row">'
-        + (f'<a href="practice-{number[2:]}.html">{number}</a>' if number != "ПР01" else number)
-        + f'</th><td>{name}</td><td>{hours}</td><td>{result}</td><td><a href="{lecture_href(lecture)}">Лекция {lecture}</a></td></tr>'
-        for number, name, hours, result, lecture in PRACTICE
-    )
+    programmer = [(*work, f"practice-{work[0][2:]}.html" if work[0] != "ПР01" else None)
+                  for work in PRACTICE]
     office_tasks = (
-        ("Редактирование текста и форматирование абзацев. Работа с линейкой и предварительным просмотром", "20"),
-        ("Списки и стили. Создание собственного стиля", "20"),
-        ("Таблицы в документе. Сортировка, вычисления и преобразование текста в таблицу", "20"),
-        ("Оформление документа. Титульный лист, разделы, нумерация, колонтитулы, сноски и оглавление", "20"),
-        ("Электронная таблица. Ячейки и диапазоны, автозаполнение, ввод и копирование формул", "21"),
-        ("Диаграммы, списки, графические объекты и макросы в табличном процессоре", "21"),
-        ("Подготовка презентации. Разработка слайдов и выбор макетов", "24"),
-        ("Мультимедиа в презентации. Рисунки, анимация, звук, видео, автопоказ и управляющие кнопки", "24"),
+        ("Редактирование текста и абзацев", "Настрой отступы с помощью линейки и проверь документ в режиме предварительного просмотра.", "20"),
+        ("Списки и стили", "Оформи список и создай собственный стиль текста.", "20"),
+        ("Таблицы в документе", "Преобразуй текст в таблицу, отсортируй строки и выполни вычисления.", "20"),
+        ("Оформление документа", "Добавь титульный лист, разделы, нумерацию страниц, колонтитулы, сноски и оглавление.", "20"),
+        ("Ячейки, диапазоны и формулы", "Заполни диапазон с помощью автозаполнения, введи и скопируй формулы.", "21"),
+        ("Диаграммы, списки и макросы", "Построй диаграмму, добавь список и графический объект, используй макрос.", "21"),
+        ("Подготовка презентации", "Выбери макеты и собери презентацию из слайдов.", "24"),
+        ("Мультимедиа в презентации", "Добавь рисунки, анимацию, звук и видео. Настрой автопоказ и управляющие кнопки.", "24"),
     )
-    office_rows = "".join(
-        f'<tr><th scope="row">ПР{i:02d}</th><td>{name}</td><td><a href="{lecture_href(lecture)}">Тема {lecture}</a></td></tr>'
-        for i, (name, lecture) in enumerate(office_tasks, 1)
-    )
+    office = [(f"ПР{i:02d}", name, 2, result, lecture, None)
+              for i, (name, result, lecture) in enumerate(office_tasks, 1)]
     main = f"""
       <section class="hero">
         <p class="label">ОП.03 · 3-й семестр</p>
@@ -180,23 +194,15 @@ def build_home():
         {legend()}
       </section>
       <div class="topics">{''.join(groups)}</div>
-      <section class="key" id="practice">
-
+      <section id="practice" class="practice-section">
         <h2>Практические и лабораторные работы</h2>
-        <p>Выбери перечень по коду своей образовательной программы. <a href="#practice-39">09.02.07.39</a> или <a href="#practice-office">09.02.07.29 и 09.02.07.49</a>.</p><h3 id="practice-39">Сдаёт 09.02.07.39 · Программист</h3><p>ПР01–ПР07, всего 16 часов.</p>
-        <div class="table-scroll" tabindex="0" role="region" aria-label="Практические работы 09.02.07.39">
-          <table>
-            <thead><tr><th scope="col">Код</th><th scope="col">Работа</th><th scope="col">Часы</th><th scope="col">Результат</th><th scope="col">Теория</th></tr></thead>
-            <tbody>{practice_rows}</tbody>
-          </table>
-        </div>
-      </section>
-      <section class="key" id="practice-office">
-        <h3>Сдают 09.02.07.29 и 09.02.07.49</h3>
-        <p>Специалисты по информационным системам и разработчики веб- и мультимедийных приложений выполняют ПР01–ПР08. Каждая работа занимает 2 часа, всего 16 часов.</p>
-        <div class="table-scroll" tabindex="0" role="region" aria-label="Практические работы 09.02.07.29 и 09.02.07.49">
-          <table><thead><tr><th scope="col">Код</th><th scope="col">Что выполнить</th><th scope="col">Теория</th></tr></thead><tbody>{office_rows}</tbody></table>
-        </div>
+        <nav class="practice-choices" aria-label="Перейти к практическим своей группы">
+          <span>Перейти к группе</span>
+          <a href="#practice-39">09.02.07.39</a>
+          <a href="#practice-office">09.02.07.29 и 09.02.07.49</a>
+        </nav>
+        {practice_group("practice-39", "09.02.07.39", "Программист", programmer)}
+        {practice_group("practice-office", "09.02.07.29 и 09.02.07.49", "Специалисты по информационным системам и разработчики веб- и мультимедийных приложений", office)}
       </section>
       <section class="key" id="extra">
         <p class="label">Дополнительный материал</p>
