@@ -29,10 +29,10 @@ PRACTICE = (
     ("ПР01", "Классификация информационных технологий", 2, "Уже выдана. Отчёт с наблюдением в DevTools и его обоснованием", "01"),
     ("ПР02", "Методы количественной оценки информации", 2, "Исходные данные, вычисления, единицы и контрольный ответ", "13"),
     ("ПР03", "Текстовый процессор MS Word", 4, "Оглавление, таблица сценариев и оформленный документ", "20"),
-    ("ПР04", "Табличный процессор MS Excel", 4, "Реестр, формула, сводная таблица и сверка итога", "21"),
-    ("ПР05", "СУБД MS Access", 6, "Схема связей, запрос и результат", "22"),
-    ("ПР06", "Математический пакет Mathcad", 8, "Расчётный лист, два сценария и ручная проверка", "23"),
-    ("ПР07", "Подготовка компьютерных презентаций", 4, "Слайды, проверяемый вывод и защита", "24"),
+    ("ПР04", "Табличный процессор MS Excel", 2, "Реестр, формула, сводная таблица и сверка итога", "21"),
+    ("ПР05", "СУБД MS Access", 2, "Схема связей, запрос и результат", "22"),
+    ("ПР06", "Математический пакет Mathcad", 2, "Расчётный лист, два сценария и ручная проверка", "23"),
+    ("ПР07", "Подготовка компьютерных презентаций", 2, "Слайды, проверяемый вывод и защита", "24"),
 )
 
 
@@ -73,7 +73,7 @@ def lecture_href(number):
 
 
 def layout(title, main, *, topic=None, current=None, home=False):
-    groups = '<a class="section-link" href="./#semester-1">1-й семестр · 01–12</a><a class="section-link" href="./#semester-2">2-й семестр · 13–24</a>'
+    groups = '<a class="section-link" href="./#semester-1">Блок 1 · темы 01–12</a><a class="section-link" href="./#semester-2">Блок 2 · темы 13–24</a>'
     lesson_list = ""
     if topic:
         numbers = (number for number, (_, group, _, _) in LESSONS.items() if group == topic or (topic == "02" and number == "10"))
@@ -106,7 +106,7 @@ def layout(title, main, *, topic=None, current=None, home=False):
         <a class="section-link" href="./"{active}><small>ОП.03</small>Содержание курса</a>
         <a class="section-link" href="../account/"><small>МОЯ УЧЁБА</small>Личный кабинет</a>
         {groups}
-        <a class="section-link" href="./#practice"><small>ПР01–ПР07</small>Практические работы</a>
+        <a class="section-link" href="./#practice"><small>ПО ГРУППАМ</small>Практические работы</a>
         <a class="section-link supplement" href="./#extra"><small>ДОПОЛНИТЕЛЬНО</small>Git с нуля</a>
       </nav>
       {lesson_list}
@@ -131,9 +131,9 @@ def legend(html=None):
 
 def build_home():
     groups = []
-    for semester, start, end, description, target, assessment in (
-        (1, 1, 12, "Виды ИТ, модели, Git, обмен данными и размер файла. Практика — ПР01.", "credit", "К зачёту"),
-        (2, 13, 24, "Количество информации, обработка и хранение данных, офисные инструменты. Практика — ПР02–ПР07.", "exam", "К экзамену"),
+    for block, start, end, description, target, assessment in (
+        (1, 1, 12, "Виды ИТ, модели, Git, обмен данными и размер файла.", "credit", "К дифзачёту"),
+        (2, 13, 24, "Количество информации, обработка и хранение данных, офисные инструменты.", "exam", "К дифзачёту"),
     ):
         links = []
         for i in range(start, end + 1):
@@ -141,23 +141,37 @@ def build_home():
             # Keep existing links to the three topic groups working.
             anchor = {1: ' id="topic-01"', 11: ' id="topic-02"', 20: ' id="topic-03"'}.get(i, "")
             links.append(f'<li{anchor}><a href="{lecture_href(number)}"><span>{number}</span>{escape(LESSONS[number][0])}</a></li>')
-        groups.append(f'<section class="topic" id="semester-{semester}"><h2>{semester}-й семестр курса</h2>'
-                      f'<p>Лекции {start:02d}–{end:02d}. {description}</p><a class="primary" href="{target}.html">{assessment} · вопросы и ответы</a>'
+        groups.append(f'<section class="topic" id="block-{block}"><span id="semester-{block}"></span><h2>Блок {block}</h2>'
+                      f'<p>Темы {start:02d}–{end:02d}. {description}</p><a class="primary" href="{target}.html">{assessment} · вопросы и ответы</a>'
                       f'<ol>{"".join(links)}</ol></section>')
     practice_rows = "".join(
         '<tr><th scope="row">'
         + (f'<a href="practice-{number[2:]}.html">{number}</a>' if number != "ПР01" else number)
-        + f'</th><td>{name}</td><td>{1 if lecture <= "12" else 2}</td><td>{result}</td><td><a href="{lecture_href(lecture)}">Лекция {lecture}</a></td></tr>'
+        + f'</th><td>{name}</td><td>{hours}</td><td>{result}</td><td><a href="{lecture_href(lecture)}">Лекция {lecture}</a></td></tr>'
         for number, name, hours, result, lecture in PRACTICE
+    )
+    office_tasks = (
+        ("Редактирование текста и форматирование абзацев. Работа с линейкой и предварительным просмотром", "20"),
+        ("Списки и стили. Создание собственного стиля", "20"),
+        ("Таблицы в документе. Сортировка, вычисления и преобразование текста в таблицу", "20"),
+        ("Оформление документа. Титульный лист, разделы, нумерация, колонтитулы, сноски и оглавление", "20"),
+        ("Электронная таблица. Ячейки и диапазоны, автозаполнение, ввод и копирование формул", "21"),
+        ("Диаграммы, списки, графические объекты и макросы в табличном процессоре", "21"),
+        ("Подготовка презентации. Разработка слайдов и выбор макетов", "24"),
+        ("Мультимедиа в презентации. Рисунки, анимация, звук, видео, автопоказ и управляющие кнопки", "24"),
+    )
+    office_rows = "".join(
+        f'<tr><th scope="row">ПР{i:02d}</th><td>{name}</td><td><a href="{lecture_href(lecture)}">Тема {lecture}</a></td></tr>'
+        for i, (name, lecture) in enumerate(office_tasks, 1)
     )
     main = f"""
       <section class="hero">
-        <p class="label">ОП.03 · Рабочее деление учебника</p>
+        <p class="label">ОП.03 · 3-й семестр</p>
         <h1>Информационные технологии</h1>
         <p class="lead">Проследи, как сообщение о сломанном компьютере становится заявкой, как его хранят и обрабатывают и как из данных получается решение.</p>
-        <p>24 лекции разделены на два блока по 12. Выбери свой семестр курса.</p>
-        <a class="primary" href="#semester-1">1-й семестр · зачёт</a>
-        <a class="primary" href="#semester-2">2-й семестр · экзамен</a>
+        <p>Дисциплина занимает один семестр. Из 64 академических часов 32 отведены на лекции, 16 на практические занятия и 16 на самостоятельную работу. В конце семестра — дифференцированный зачёт.</p>
+        <a class="primary" href="#block-1">Блок 1 · темы 01–12</a>
+        <a class="primary" href="#block-2">Блок 2 · темы 13–24</a>
         <a href="#practice">Практические работы</a>
       </section>
       <section class="key" aria-labelledby="key-title">
@@ -169,12 +183,19 @@ def build_home():
       <section class="key" id="practice">
 
         <h2>Практические и лабораторные работы</h2>
-        <p>Найди работу своего семестра и открой лекцию для подготовки.</p>
-        <div class="table-scroll" tabindex="0" role="region" aria-label="Практические работы">
+        <p>Выбери перечень по коду своей образовательной программы. <a href="#practice-39">09.02.07.39</a> или <a href="#practice-office">09.02.07.29 и 09.02.07.49</a>.</p><h3 id="practice-39">Сдаёт 09.02.07.39 · Программист</h3><p>ПР01–ПР07, всего 16 часов.</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Практические работы 09.02.07.39">
           <table>
-            <thead><tr><th scope="col">Код</th><th scope="col">Работа</th><th scope="col">Семестр курса</th><th scope="col">Результат</th><th scope="col">Теория</th></tr></thead>
+            <thead><tr><th scope="col">Код</th><th scope="col">Работа</th><th scope="col">Часы</th><th scope="col">Результат</th><th scope="col">Теория</th></tr></thead>
             <tbody>{practice_rows}</tbody>
           </table>
+        </div>
+      </section>
+      <section class="key" id="practice-office">
+        <h3>Сдают 09.02.07.29 и 09.02.07.49</h3>
+        <p>Специалисты по информационным системам и разработчики веб- и мультимедийных приложений выполняют ПР01–ПР08. Каждая работа занимает 2 часа, всего 16 часов.</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Практические работы 09.02.07.29 и 09.02.07.49">
+          <table><thead><tr><th scope="col">Код</th><th scope="col">Что выполнить</th><th scope="col">Теория</th></tr></thead><tbody>{office_rows}</tbody></table>
         </div>
       </section>
       <section class="key" id="extra">
@@ -206,21 +227,21 @@ def build_lecture(title, body, outline, *, number=None, topic=None):
         body = figure + body
     lab = next((row for row in PRACTICE[2:] if row[4] == number), None)
     if lab:
-        body += f'<p><a href="practice-{lab[0][2:]}.html">Перейти к лабораторной {lab[0]} →</a></p>'
+        body += f'<p><a href="practice-{lab[0][2:]}.html">Открыть {lab[0]} для 09.02.07.39 →</a></p>'
     if number:
         label = "Темы 01–02" if number == "10" else f"Тема {topic}"
-        meta = f"{1 if number <= '12' else 2}-й семестр курса · {label} · Лекция {number}"
+        meta = f"Блок {1 if number <= '12' else 2} · {label} · Лекция {number}"
         previous = f'<a href="{lecture_href(f"{int(number) - 1:02d}")}">← Лекция {int(number) - 1:02d}</a>' if number != "01" else '<a href="./">← Содержание курса</a>'
         following = f'<a href="{lecture_href(f"{int(number) + 1:02d}")}">Лекция {int(number) + 1:02d} →</a>' if number != "24" else '<a href="./#practice">К практическим работам →</a>'
     else:
-        meta = "1-й семестр курса · Дополнительный материал"
+        meta = "Блок 1 · Дополнительный материал"
         previous = '<a href="./#extra">← Дополнительные материалы</a>'
         following = '<a href="lecture-01.html">К лекции 01 →</a>'
     main = article_content(title, body, outline, meta) + f"""
       <nav class="page-links" aria-label="Переходы между лекциями">{previous}{following}</nav>
     """
     if number in {"12", "24"}:
-        target, caption = ("credit", "зачёту") if number == "12" else ("exam", "экзамену")
+        target, caption = ("credit", "дифзачёту") if number == "12" else ("exam", "дифзачёту")
         main += f'<p><a class="primary" href="{target}.html">Вопросы к {caption}</a></p>'
     filename = lecture_href(number) if number else "git.html"
     (OUTPUT / filename).write_text(layout(title, main, topic=topic, current=number), encoding="utf-8")
@@ -229,7 +250,7 @@ def build_lecture(title, body, outline, *, number=None, topic=None):
 def build_practice():
     title = PRACTICE[1][1]
     body, outline = render_markdown((SOURCE / "practice-02.md").read_text(encoding="utf-8"))
-    main = article_content(title, body, outline, "2-й семестр курса · Тема 02 · ПР02")
+    main = article_content(title, body, outline, "3-й семестр · Сдаёт 09.02.07.39 · ПР02")
     main += '<nav class="page-links" aria-label="Навигация практикума"><a href="./#practice">← К списку работ</a></nav>'
     (OUTPUT / "practice-02.html").write_text(layout(f"ПР02. {title}", main, topic="02"), encoding="utf-8")
 
@@ -240,13 +261,13 @@ build_practice()
 for code, title, hours, _, lecture in PRACTICE[2:]:
     name = f"practice-{code[2:]}"
     body, outline = render_markdown((SOURCE / f"{name}.md").read_text(encoding="utf-8"))
-    main = article_content(title, body, outline, f"2-й семестр курса · Лабораторная работа · {code}")
+    main = article_content(title, body, outline, f"3-й семестр · Сдаёт 09.02.07.39 · {code}")
     main += f'<nav class="page-links"><a href="./#practice">Все работы</a><a href="{lecture_href(lecture)}">Лекция {lecture}</a></nav>'
     (OUTPUT / f"{name}.html").write_text(layout(f"{code}. {title}", main, topic="03"), encoding="utf-8")
-title = "1-й семестр курса · Билеты к зачёту"
+title = "Дифзачёт · Вопросы по блоку 1"
 body, outline = render_markdown((SOURCE / "credit.md").read_text(encoding="utf-8"))
 (OUTPUT / "credit.html").write_text(layout(title, article_content(title, body, outline, "ОП.03 · Самопроверка")), encoding="utf-8")
-title = "2-й семестр курса · Билеты к экзамену"
+title = "Дифзачёт · Вопросы по блоку 2"
 body, outline = render_markdown((SOURCE / "exam.md").read_text(encoding="utf-8"))
 (OUTPUT / "exam.html").write_text(layout(title, article_content(title, body, outline, "ОП.03 · Самопроверка")), encoding="utf-8")
 for number, (title, topic, body, outline) in LESSONS.items():
