@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="ПР04. Табличный процессор MS Excel · учебные материалы дисциплины ОП.03">
+  <title>ПР04. Табличный процессор MS Excel · ОП.03</title>
+  <link rel="stylesheet" href="course.css">
+</head>
+<body>
+  <a class="skip" href="#main">К содержанию</a>
+  <header class="site-header">
+    <a class="brand" href="./"><b>ОП.03</b><span>Информационные технологии</span></a>
+    <a class="library" href="../">← Все дисциплины</a>
+  </header>
+  <div class="layout">
+    <aside>
+      <nav class="section-menu" aria-label="Разделы дисциплины">
+        <a class="section-link" href="./"><small>ОП.03</small>Содержание курса</a>
+        <a class="section-link" href="../account/"><small>МОЯ УЧЁБА</small>Личный кабинет</a>
+        <a class="section-link" href="./#topic-01"><small>ТЕМА 01</small>Информационные технологии</a><a class="section-link" href="./#topic-02"><small>ТЕМА 02</small>Информационные процессы</a><a class="section-link" href="./#topic-03" aria-current="location"><small>ТЕМА 03</small>Средства реализации</a>
+        <a class="section-link" href="./#practice"><small>ПР01–ПР07</small>Практические работы</a>
+        <a class="section-link supplement" href="./#extra"><small>ДОПОЛНИТЕЛЬНО</small>Git с нуля</a>
+      </nav>
+      <nav class="lecture-menu" aria-label="Лекции темы"><p class="label">Лекции темы</p><ol><li><a href="lecture-20.html"><span>20</span>Word: технический документ и отчёт</a></li><li><a href="lecture-21.html"><span>21</span>Excel: реестр, формулы и сводная таблица</a></li><li><a href="lecture-22.html"><span>22</span>Access: связи, целостность и запросы</a></li><li><a href="lecture-23.html"><span>23</span>Mathcad: расчётная модель и единицы</a></li><li><a href="lecture-24.html"><span>24</span>Распределённые системы и презентация результата</a></li></ol></nav>
+    </aside>
+    <main id="main">
+      
+      <div class="lesson-head">
+        <a class="back" href="./">← Содержание ОП.03</a>
+        <p class="label">Лабораторная работа · ПР04 · 4 акад. ч</p>
+        <h1>Табличный процессор MS Excel</h1>
+        
+      </div>
+      <details class="outline"><summary>На этой странице</summary><ol><li><a href="#от-строки-до-сводки">От строки до сводки</a></li><li><a href="#что-сдать">Что сдать</a></li></ol></details>
+      <article class="lesson"><p>Мастеру нужен отчёт о затратах времени. В Excel создай книгу <code>ПР04_Реестр.xlsx</code>. На первом листе заполни A1:D5 по образцу. Минуты и количество вводи числами.</p>
+<table>
+<thead>
+<tr>
+<th>Номер</th>
+<th>Статус</th>
+<th style="text-align: right;">Количество устройств</th>
+<th style="text-align: right;">Минут на устройство</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>101</td>
+<td>Открыта</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">10</td>
+</tr>
+<tr>
+<td>102</td>
+<td>Закрыта</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">30</td>
+</tr>
+<tr>
+<td>103</td>
+<td>Открыта</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">5</td>
+</tr>
+<tr>
+<td>104</td>
+<td>Закрыта</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">15</td>
+</tr>
+</tbody>
+</table>
+<h2 id="от-строки-до-сводки">От строки до сводки</h2>
+<ol>
+<li>В E1 напиши «Всего минут», в E2 введи <code>=C2*D2</code>. Протяни формулу за правый нижний угол ячейки до E5. Должны получиться <strong>20, 30, 15, 15</strong>. Щёлкни E4 и проверь, что в формуле обе ссылки ведут на строку 4.</li>
+<li>Выдели A1:E5 и нажми Ctrl+T. Подтверди «Таблица с заголовками». Выбери «Вставка → Сводная таблица», источником оставь созданную таблицу, результат помести на новый лист.</li>
+<li>Перетащи «Статус» в область строк, «Всего минут» в значения. Выбери операцию «Сумма». Сверь со строками реестра: открытые заявки заняли 35 минут, закрытые 45, вместе 80. Если вместо минут видишь число строк, проверь формат данных и операцию сводки.</li>
+<li>На отдельном свободном участке первого листа в H1 поставь коэффициент запаса 2. В F1 назови столбец «С запасом», в F2 введи <code>=E2*$H$1</code>. Скопируй до F5. Проверь F2 = 40 и F5 = 30. При копировании номер строки E меняется, адрес H1 закреплён.</li>
+<li>Самостоятельно добавь внизу таблицы заявку 105: «Открыта», 1 устройство, 20 минут. Проверь формулу в E6, затем щёлкни сводную таблицу правой кнопкой и выбери «Обновить». Теперь должно быть <strong>55 + 45 = 100 минут</strong>.</li>
+</ol>
+<h2 id="что-сдать">Что сдать</h2>
+<p>Приложи книгу с двумя листами и две иллюстрации для отчёта: формулу в выбранной ячейке и обновлённую сводку. Подпиши, какие строки дали 55 минут. Для защиты объясни, почему добавление заявки меняет итог и когда нужно обновить сводную таблицу.</p></article><nav class="page-links"><a href="./#practice">Все работы</a><a href="lecture-21.html">Лекция 21</a></nav>
+    </main>
+  </div>
+  <script src="course.js" defer></script>
+</body>
+</html>

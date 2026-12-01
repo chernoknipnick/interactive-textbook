@@ -153,7 +153,7 @@ def build_home():
         )
     practice_rows = "".join(
         '<tr><th scope="row">'
-        + (f'<a href="practice-02.html">{number}</a>' if number == "ПР02" else number)
+        + (f'<a href="practice-{number[2:]}.html">{number}</a>' if number != "ПР01" else number)
         + f'</th><td>{name}</td><td>{hours}</td><td>{result}</td><td><a href="{lecture_href(lecture)}">Лекция {lecture}</a></td></tr>'
         for number, name, hours, result, lecture in PRACTICE
     )
@@ -164,7 +164,8 @@ def build_home():
         <p class="lead">Проследи, как сообщение о сломанном компьютере становится заявкой, как его хранят и обрабатывают и как из данных получается решение.</p>
         <div class="stats"><span><b>24</b> лекции</span><span><b>48 ч</b> теории</span><span><b>30 ч</b> практики</span><span><b>2 ч</b> зачёта</span></div>
         <a class="primary" href="{lecture_href('01')}">Начать с лекции 01 →</a>
-        <a class="primary" href="practice-02.html">Открыть ПР02 →</a>
+        <a class="primary" href="#practice">Лабораторные работы →</a>
+        <a href="credit.html">Билеты к зачёту</a>
       </section>
       <section class="key" aria-labelledby="key-title">
         <h2 id="key-title">Как читать выделения</h2>
@@ -174,7 +175,7 @@ def build_home():
       <div class="topics">{''.join(groups)}</div>
       <section class="key" id="practice">
         <p class="label">Рабочая программа</p>
-        <h2>Практические работы</h2>
+        <h2>Практические и лабораторные работы</h2>
         <p>Таблица связывает обязательные работы с лекциями и показывает, что можно предъявить в отчёте.</p>
         <div class="table-scroll" tabindex="0" role="region" aria-label="Практические работы">
           <table>
@@ -207,6 +208,12 @@ def article_content(title, body, outline, meta):
 
 
 def build_lecture(title, body, outline, *, number=None, topic=None):
+    if number in {"10", "21", "22", "23"}:
+        figure = (SOURCE / f"visual-{number}.html").read_text(encoding="utf-8")
+        body = figure + body
+    lab = next((row for row in PRACTICE[2:] if row[4] == number), None)
+    if lab:
+        body += f'<p><a href="practice-{lab[0][2:]}.html">Перейти к лабораторной {lab[0]} →</a></p>'
     if number:
         label = "Темы 01–02" if number == "10" else f"Тема {topic}"
         meta = f"{label} · Лекция {number} · 2 академических часа"
@@ -234,11 +241,20 @@ def build_practice():
 OUTPUT.mkdir(parents=True, exist_ok=True)
 build_home()
 build_practice()
+for code, title, hours, _, lecture in PRACTICE[2:]:
+    name = f"practice-{code[2:]}"
+    body, outline = render_markdown((SOURCE / f"{name}.md").read_text(encoding="utf-8"))
+    main = article_content(title, body, outline, f"Лабораторная работа · {code} · {hours} акад. ч")
+    main += f'<nav class="page-links"><a href="./#practice">Все работы</a><a href="{lecture_href(lecture)}">Лекция {lecture}</a></nav>'
+    (OUTPUT / f"{name}.html").write_text(layout(f"{code}. {title}", main, topic="03"), encoding="utf-8")
+title = "Билеты к зачёту по информационным технологиям"
+body, outline = render_markdown((SOURCE / "credit.md").read_text(encoding="utf-8"))
+(OUTPUT / "credit.html").write_text(layout(title, article_content(title, body, outline, "ОП.03 · Самопроверка")), encoding="utf-8")
 for number, (title, topic, body, outline) in LESSONS.items():
     build_lecture(title, body, outline, number=number, topic=topic)
 git_body = (SOURCE / "git.html").read_text(encoding="utf-8")
 git_outline = re.findall(r'<h2 id="([^"]+)">([^<]+)</h2>', git_body)
 build_lecture("Git с нуля. Как проект запоминает изменения", git_body, git_outline)
-print("Built 24 scheduled lectures, practice 02, Git supplement, and course contents.")
+print("Built 24 lectures, practices 02–07, credit tickets, Git supplement, and course contents.")
 
 

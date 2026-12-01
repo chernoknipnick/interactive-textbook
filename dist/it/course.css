@@ -89,3 +89,13 @@ pre code{padding:0;background:none;color:inherit}
 @media(max-width:900px){.layout{display:block}.layout>aside{display:none}.layout>main{padding:28px 22px 60px}.hero h1{max-width:20ch}.hero .lead{font-size:17px}}
 @media(max-width:600px){.layout>main{padding:22px 18px 50px}.hero h1{font-size:clamp(32px,10vw,39px);overflow-wrap:anywhere}.stats{gap:10px 20px}.key{padding:20px}.topic>h2{font-size:29px}.topic li a{font-size:16px;padding:14px 0}.lesson-head h1{font-size:34px}.lesson{font-size:17px}.lesson h2{font-size:24px}.lesson h3{font-size:20px}.legend li{font-size:14px}.page-links{font-size:14px}.levels{grid-template-columns:1fr}}
 @media print{body,.lesson{background:white;color:black}.layout>aside,.outline,.page-links,.copy,.skip,.back{display:none!important}.layout,.layout>main{display:block;width:auto;padding:0}.lesson strong[class],.legend li,.levels li{color:black;background:none;border:1px solid #777}.lesson{max-width:none}pre{white-space:pre-wrap;color:black;background:white}th,td{border-color:#777}}
+
+.it-visual{margin:1rem 0 2rem;padding:1rem;border:1px solid currentColor;border-radius:.75rem}
+.it-visual figcaption{font-size:1.2rem}
+.it-flow,.it-relation{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.it-flow{list-style-position:inside;padding:0}
+.it-flow li,.it-relation>div{flex:1 1 11rem;border-inline-start:3px solid currentColor;padding:.5rem .75rem}
+.it-visual meter{width:min(100%,26rem);height:1.4rem}
+.it-visual small{display:block}
+.it-visual input[type=range]{width:min(100%,20rem);vertical-align:middle}
+.it-visual summary{cursor:pointer}

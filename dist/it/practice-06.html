@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="ПР06. Математический пакет Mathcad · учебные материалы дисциплины ОП.03">
+  <title>ПР06. Математический пакет Mathcad · ОП.03</title>
+  <link rel="stylesheet" href="course.css">
+</head>
+<body>
+  <a class="skip" href="#main">К содержанию</a>
+  <header class="site-header">
+    <a class="brand" href="./"><b>ОП.03</b><span>Информационные технологии</span></a>
+    <a class="library" href="../">← Все дисциплины</a>
+  </header>
+  <div class="layout">
+    <aside>
+      <nav class="section-menu" aria-label="Разделы дисциплины">
+        <a class="section-link" href="./"><small>ОП.03</small>Содержание курса</a>
+        <a class="section-link" href="../account/"><small>МОЯ УЧЁБА</small>Личный кабинет</a>
+        <a class="section-link" href="./#topic-01"><small>ТЕМА 01</small>Информационные технологии</a><a class="section-link" href="./#topic-02"><small>ТЕМА 02</small>Информационные процессы</a><a class="section-link" href="./#topic-03" aria-current="location"><small>ТЕМА 03</small>Средства реализации</a>
+        <a class="section-link" href="./#practice"><small>ПР01–ПР07</small>Практические работы</a>
+        <a class="section-link supplement" href="./#extra"><small>ДОПОЛНИТЕЛЬНО</small>Git с нуля</a>
+      </nav>
+      <nav class="lecture-menu" aria-label="Лекции темы"><p class="label">Лекции темы</p><ol><li><a href="lecture-20.html"><span>20</span>Word: технический документ и отчёт</a></li><li><a href="lecture-21.html"><span>21</span>Excel: реестр, формулы и сводная таблица</a></li><li><a href="lecture-22.html"><span>22</span>Access: связи, целостность и запросы</a></li><li><a href="lecture-23.html"><span>23</span>Mathcad: расчётная модель и единицы</a></li><li><a href="lecture-24.html"><span>24</span>Распределённые системы и презентация результата</a></li></ol></nav>
+    </aside>
+    <main id="main">
+      
+      <div class="lesson-head">
+        <a class="back" href="./">← Содержание ОП.03</a>
+        <p class="label">Лабораторная работа · ПР06 · 8 акад. ч</p>
+        <h1>Математический пакет Mathcad</h1>
+        
+      </div>
+      <details class="outline"><summary>На этой странице</summary><ol><li><a href="#построй-расчётный-лист">Построй расчётный лист</a></li><li><a href="#что-сдать">Что сдать</a></li></ol></details>
+      <article class="lesson"><p>Хватит ли одной смены мастера, чтобы выполнить все заявки? В Mathcad Prime создай расчётный лист <code>ПР06_Смена.mcdx</code>. В этой модели все заявки занимают одинаковое время, перерывы уже исключены из доступного времени.</p>
+<h2 id="построй-расчётный-лист">Построй расчётный лист</h2>
+<ol>
+<li>Вверху создай текстовую область с вопросом исследования. Ниже задай в отдельных математических областях число заявок <code>n := 12</code>, время одной заявки <code>t := 15·min</code> и доступное время <code>shift := 4·hr</code>. Для определения в математической области нажми клавишу двоеточия, для умножения — звёздочку. Единицы минут и часов вставляй из списка единиц измерения.</li>
+<li>Ниже введи <code>load := n·t</code> и <code>reserve := shift − load</code>. Выведи оба результата знаком равенства. В поле единиц результата укажи минуты. Ожидается <strong>180 мин работы, 60 мин запаса</strong>. Проверь вручную: 4 часа дают 240 минут.</li>
+<li>Сохрани первый сценарий. Ниже на том же листе определи отдельную переменную <code>n2 := 18</code>, затем <code>load2 := n2·t</code> и <code>reserve2 := shift − load2</code>. Должно получиться 270 минут и −30 минут. Запиши, что означает знак минус для графика работ.</li>
+<li>Вычисли предел как <code>shift/t</code> и выведи результат. При текущих данных помещается ровно 16 заявок. Проверь 16 и 17 вручную. Для 16 запас равен нулю, для 17 не хватает 15 минут.</li>
+<li>Самостоятельно добавь сценарий: работа ускорилась до 12 минут на заявку, осталось 18 заявок. Определи время одной заявки с единицей, пересчитай нагрузку и запас. Сверь вручную: 216 минут и запас 24 минуты. Объясни, какое предположение должно выполниться для такого результата.</li>
+</ol>
+<h2 id="что-сдать">Что сдать</h2>
+<p>Приложи расчётный лист и таблицу из трёх строк для исходного сценария, повышенной нагрузки и ускорения. Столбцы: заявки, минуты на одну, нагрузка, запас, решение. Покажи одну ручную проверку и напиши, в каком сценарии мастер не успевает. Если вместо минут получились секунды, проверь единицы отображения, сохранив единицы в исходных данных.</p></article><nav class="page-links"><a href="./#practice">Все работы</a><a href="lecture-23.html">Лекция 23</a></nav>
+    </main>
+  </div>
+  <script src="course.js" defer></script>
+</body>
+</html>

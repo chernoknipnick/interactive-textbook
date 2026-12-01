@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="ПР05. СУБД MS Access · учебные материалы дисциплины ОП.03">
+  <title>ПР05. СУБД MS Access · ОП.03</title>
+  <link rel="stylesheet" href="course.css">
+</head>
+<body>
+  <a class="skip" href="#main">К содержанию</a>
+  <header class="site-header">
+    <a class="brand" href="./"><b>ОП.03</b><span>Информационные технологии</span></a>
+    <a class="library" href="../">← Все дисциплины</a>
+  </header>
+  <div class="layout">
+    <aside>
+      <nav class="section-menu" aria-label="Разделы дисциплины">
+        <a class="section-link" href="./"><small>ОП.03</small>Содержание курса</a>
+        <a class="section-link" href="../account/"><small>МОЯ УЧЁБА</small>Личный кабинет</a>
+        <a class="section-link" href="./#topic-01"><small>ТЕМА 01</small>Информационные технологии</a><a class="section-link" href="./#topic-02"><small>ТЕМА 02</small>Информационные процессы</a><a class="section-link" href="./#topic-03" aria-current="location"><small>ТЕМА 03</small>Средства реализации</a>
+        <a class="section-link" href="./#practice"><small>ПР01–ПР07</small>Практические работы</a>
+        <a class="section-link supplement" href="./#extra"><small>ДОПОЛНИТЕЛЬНО</small>Git с нуля</a>
+      </nav>
+      <nav class="lecture-menu" aria-label="Лекции темы"><p class="label">Лекции темы</p><ol><li><a href="lecture-20.html"><span>20</span>Word: технический документ и отчёт</a></li><li><a href="lecture-21.html"><span>21</span>Excel: реестр, формулы и сводная таблица</a></li><li><a href="lecture-22.html"><span>22</span>Access: связи, целостность и запросы</a></li><li><a href="lecture-23.html"><span>23</span>Mathcad: расчётная модель и единицы</a></li><li><a href="lecture-24.html"><span>24</span>Распределённые системы и презентация результата</a></li></ol></nav>
+    </aside>
+    <main id="main">
+      
+      <div class="lesson-head">
+        <a class="back" href="./">← Содержание ОП.03</a>
+        <p class="label">Лабораторная работа · ПР05 · 6 акад. ч</p>
+        <h1>СУБД MS Access</h1>
+        
+      </div>
+      <details class="outline"><summary>На этой странице</summary><ol><li><a href="#два-списка-и-одна-связь">Два списка и одна связь</a></li><li><a href="#самостоятельная-часть-и-отчёт">Самостоятельная часть и отчёт</a></li></ol></details>
+      <article class="lesson"><p>Лаборант хочет видеть открытые заявки вместе с названием кабинета. Создай в Access пустую базу <code>ПР05_Мастерская.accdb</code>. Имена таблиц и полей ниже нужны для готового запроса.</p>
+<h2 id="два-списка-и-одна-связь">Два списка и одна связь</h2>
+<ol>
+<li>В режиме конструктора создай таблицу <code>Rooms</code>. Поле <code>RoomID</code> — числовое, длинное целое, первичный ключ. Поле <code>RoomName</code> — короткий текст. Введи две записи: 1 — Кабинет 201, 2 — Кабинет 202.</li>
+<li>Создай таблицу <code>Tickets</code>. Поле <code>TicketID</code> — числовое, длинное целое, первичный ключ. Поле <code>RoomID</code> — числовое, длинное целое. Поле <code>StateName</code> — короткий текст. Введи строки из образца.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">TicketID</th>
+<th style="text-align: right;">RoomID</th>
+<th>StateName</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">101</td>
+<td style="text-align: right;">1</td>
+<td>Открыта</td>
+</tr>
+<tr>
+<td style="text-align: right;">102</td>
+<td style="text-align: right;">2</td>
+<td>Закрыта</td>
+</tr>
+<tr>
+<td style="text-align: right;">103</td>
+<td style="text-align: right;">1</td>
+<td>Открыта</td>
+</tr>
+<tr>
+<td style="text-align: right;">104</td>
+<td style="text-align: right;">2</td>
+<td>Открыта</td>
+</tr>
+</tbody>
+</table>
+<ol start="3">
+<li>Закрой обе таблицы. В разделе работы с базами данных открой «Схема данных», добавь обе таблицы. Перетащи Rooms.RoomID на Tickets.RoomID, включи «Обеспечение целостности данных» и нажми «Создать». Проверь обозначения <strong>1</strong> у Rooms и <strong>∞</strong> у Tickets. Один кабинет может встречаться во многих заявках.</li>
+<li>Выбери «Создание → Конструктор запросов», перейди в режим SQL и вставь запрос. Запусти его и сохрани как <code>OpenTickets</code>.</li>
+</ol>
+<pre><code class="language-sql">SELECT Tickets.TicketID, Rooms.RoomName
+FROM Rooms INNER JOIN Tickets ON Rooms.RoomID = Tickets.RoomID
+WHERE Tickets.StateName = 'Открыта'
+ORDER BY Tickets.TicketID;
+</code></pre>
+<ol start="5">
+<li>Сверь результат: 101 и 103 относятся к кабинету 201, 104 — к кабинету 202. Записи 102 в результате нет. Попробуй добавить заявку 105 с RoomID = 9. При сохранении Access должен сообщить, что связанной записи нет. Исправь RoomID на 2 и укажи статус «Открыта». Теперь запрос вернёт четыре строки.</li>
+</ol>
+<h2 id="самостоятельная-часть-и-отчёт">Самостоятельная часть и отчёт</h2>
+<p>Измени статус заявки 101 на «Закрыта» и снова открой запрос. В отчёте укажи оставшиеся номера, приложи базу, схему связей и результат запроса. Для защиты объясни, почему название кабинета удобно исправлять в одном справочнике. Если запрос показывает один номер несколько раз, проверь условие связи и ключ в Rooms.</p></article><nav class="page-links"><a href="./#practice">Все работы</a><a href="lecture-22.html">Лекция 22</a></nav>
+    </main>
+  </div>
+  <script src="course.js" defer></script>
+</body>
+</html>

@@ -96,9 +96,9 @@ def build_search_index(output):
         if not rel.startswith(("java/","it/","lectures/")) and rel!="practice.html":continue
         source=page.read_text(encoding="utf-8");title,intro,text=read_page(source)
         if rel.startswith("java/"):course="Java";url="#java-"+page.stem;kind="Практика" if page.stem.startswith("work-") else "Лекция"
-        elif rel.startswith("it/"):course="Информационные технологии";url=rel;kind="Практика" if "practice" in rel else "Лекция"
+        elif rel.startswith("it/"):course="Информационные технологии";url=rel;kind="Практика" if "practice" in rel else ("Зачёт" if page.stem == "credit" else "Лекция")
         else:course="Базы данных и SQL";url="#practice" if rel=="practice.html" else "#setup";kind="Практика" if rel=="practice.html" else "Инструкция"
-        records.append({"t":title,"u":url,"c":course,"k":kind,"s":intro[:200],"text":text})
+        records.append({"t":title,"u":url,"c":course,"k":kind,"s":intro[:165],"text":text})
     sql=(output/"lectures/course.html").read_text(encoding="utf-8")
     panels=re.split(r'<div class="lecture-panel(?: active)?" id="panel-(\d+)">',sql)
     names=["Базовые понятия","Связи между таблицами","Нормализация","SELECT и запросы","Продвинутый SQL"]
@@ -119,7 +119,7 @@ def build_search_index(output):
         postings=".".join(base36(i) for i in range(len(records)) if bits&(1<<i))
         mask="#"+format(bits,"x")
         packed.append(format(prefix,"x")+"|"+word[prefix:]+"|"+(mask if len(mask)<len(postings) else postings));previous=word
-    payload={"documents":records,"lexicon":"\n".join(packed)}
+    payload={"documents":records,"lexicon":" ".join(packed)}
     encoded=json.dumps(payload,ensure_ascii=False,separators=(",",":")).encode("utf-8")
     if len(encoded)>150_000:raise RuntimeError("Search index exceeded 150 KB")
     (output/"search-index.json").write_bytes(encoded)
