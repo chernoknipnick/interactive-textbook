@@ -96,7 +96,7 @@ def build_search_index(output):
         if not rel.startswith(("java/","it/","lectures/")) and rel!="practice.html":continue
         source=page.read_text(encoding="utf-8");title,intro,text=read_page(source)
         if rel.startswith("java/"):course="Java";url="#java-"+page.stem;kind="Практика" if page.stem.startswith("work-") else "Лекция"
-        elif rel.startswith("it/"):course="Информационные технологии";url=rel;kind="Практика" if "practice" in rel else ("Зачёт" if page.stem == "credit" else "Лекция")
+        elif rel.startswith("it/"):course="Информационные технологии";url=rel;kind="Практика" if "practice" in rel else {"credit": "Зачёт", "exam": "Экзамен"}.get(page.stem, "Лекция")
         else:course="Базы данных и SQL";url="#practice" if rel=="practice.html" else "#setup";kind="Практика" if rel=="practice.html" else "Инструкция"
         records.append({"t":title,"u":url,"c":course,"k":kind,"s":intro[:165],"text":text})
     sql=(output/"lectures/course.html").read_text(encoding="utf-8")

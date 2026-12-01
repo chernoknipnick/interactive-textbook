@@ -6,7 +6,7 @@
  let data,pending,timer,active=-1,serial=0;
  function load(){
   if(data)return Promise.resolve(data);
-  if(!pending)pending=fetch(new URL('search-index.json?v=35',document.currentScript?.src||location.href)).then(r=>{if(!r.ok)throw Error('index');return r.json();}).then(raw=>{
+  if(!pending)pending=fetch(new URL('search-index.json?v=36',document.currentScript?.src||location.href)).then(r=>{if(!r.ok)throw Error('index');return r.json();}).then(raw=>{
    let previous='';const terms=raw.lexicon.split(/\s+/).map(line=>{const [prefix,suffix,posting]=line.split('|');const word=previous.slice(0,parseInt(prefix,16))+suffix;previous=word;let mask=0n;if(posting.startsWith('#'))mask=BigInt('0x'+posting.slice(1));else posting.split('.').forEach(id=>mask|=1n<<BigInt(parseInt(id,36)));return [word,mask];});
    data={docs:raw.documents,terms};return data;
   }).catch(e=>{pending=null;throw e;});
