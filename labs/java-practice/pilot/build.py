@@ -47,9 +47,15 @@ def build(website, until):
     html = (root / "index.html").read_text(encoding="utf-8-sig")
     html = html.replace('href="/teacher"', 'href="./?role=teacher"').replace('href="/"','href="./"')
     html = html.replace('href="/lab.css"', 'href="./lab.css"').replace('src="/','src="./')
-    html = html.replace('<script defer src="./editor.js">','<script defer src="./config.js"></script><script defer src="./pilot.js"></script><script defer src="./editor.js">')
-    html = html.replace('<main class="wrap">','<main class="wrap"><p class="note"><a href="../#java">← К курсу Java</a> · Суточная проба. Код и история хранятся в этом браузере. Для передачи преподавателю скачайте файл после сдачи.</p>')
-    html = html.replace('<a href="./?role=teacher" class="btn" id="viewSubmission"', '<button id="exportAttempt" hidden>Скачать попытку</button><a href="./?role=teacher" class="btn" id="viewSubmission"')
+    html = html.replace('<script defer src="./editor.js">','<script defer src="../account/config.js"></script><script defer src="../account/supabase.js"></script><script defer src="./config.js"></script><script defer src="./pilot.js"></script><script defer src="./editor.js">')
+    html = html.replace('<main class="wrap">','<main class="wrap"><p class="note"><a href="../#java">← К курсу Java</a> · Суточная проба. Код и история хранятся в этом браузере.</p>')
+    html = html.replace('id="teacherLink"', 'id="teacherLink" hidden')
+    account = website / "account/index.html"
+    dashboard = account.read_text(encoding="utf-8")
+    heading = '<p class="muted">Все аккаунты учебника'
+    if heading not in dashboard: raise ValueError("Missing administrator panel")
+    link = '<a data-java-pilot href="../java-lab/?role=teacher">История Java-практикума</a>'
+    account.write_text(dashboard.replace(heading,link+heading,1).replace("</body>",'<script src="../java-lab/expiry.js" defer></script></body>'),encoding="utf-8")
     html = html.replace('<div id="attempts">','<button id="importAttempt" class="quiet">Открыть файл попытки</button><input id="importFile" type="file" accept=".json,application/json" hidden><div id="attempts">')
     html = html.replace('</main>', '<p class="note"><a href="./runtime/THIRD_PARTY_LICENSES.txt">Java-среда Ristretto и лицензии</a> · <a href="./vendor/LICENSE">Monaco Editor</a></p></main>')
     (root / "index.html").write_text(html, encoding="utf-8")

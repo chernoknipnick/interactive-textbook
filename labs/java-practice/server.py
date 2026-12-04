@@ -234,11 +234,13 @@ class Handler(BaseHTTPRequestHandler):
                         result["events"]=[json.loads(r[0]) for r in db.execute("SELECT data FROM events WHERE attempt=? ORDER BY seq",(key,))]
                 elif post and len(parts)==5 and parts[4] in ("events","submit"):
                     result=save(key,payload,parts[4]=="submit")
-                elif post and len(parts)==5 and parts[4]=="run":
+                elif post and len(parts)==5 and parts[4] in ("run","check-run"):
                     with connection() as db: row=attempt(db,key)
                     if row["submitted"] or payload.get("revision")!=row["revision"]:
                         raise Problem(409,"Перед запуском требуется сохранить актуальную версию.")
-                    result=execute_java(row["code"],payload.get("stdin",""))
+                    source=payload.get("sample") if parts[4]=="check-run" else row["code"]
+                    if not isinstance(source,str) or len(source.encode())>65536: raise Problem(400,"Некорректная программа.")
+                    result=execute_java(source,payload.get("stdin",""))
                 else: raise Problem(404,"Неизвестное действие.")
             elif not post and path.startswith("/vendor/vs/"):
                 root = (ROOT / "node_modules/monaco-editor/min/vs").resolve()
@@ -247,9 +249,9 @@ class Handler(BaseHTTPRequestHandler):
                 if not asset.is_relative_to(root) or asset.suffix not in types or not asset.is_file():
                     raise Problem(404, "Файл редактора не найден.")
                 return self.send_data(200, asset.read_bytes(), types[asset.suffix])
-            elif not post and path in ("/","/teacher","/editor.js","/app.js","/lab.css"):
+            elif not post and path in ("/","/teacher","/checks.js","/editor.js","/app.js","/lab.css"):
                 filename,mime={"/":("index.html","text/html"),"/teacher":("index.html","text/html"),
-                               "/editor.js":("editor.js","text/javascript"), "/app.js":("app.js","text/javascript"),"/lab.css":("lab.css","text/css")}[path]
+                               "/checks.js":("checks.js","text/javascript"), "/editor.js":("editor.js","text/javascript"), "/app.js":("app.js","text/javascript"),"/lab.css":("lab.css","text/css")}[path]
                 return self.send_data(200,(ROOT/"static"/filename).read_bytes(),mime+"; charset=utf-8")
             else: raise Problem(404,"Страница не найдена.")
             self.send_data(200,result)

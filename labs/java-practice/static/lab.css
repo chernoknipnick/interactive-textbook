@@ -38,3 +38,5 @@ button.primary:not(.monaco-editor *){background:var(--teal);color:white;border-c
 .route label{font-weight:650}.route select{max-width:100%}.route a{color:var(--teal)}
 .task td{white-space:pre-line}.console-grid.output-only{grid-template-columns:1fr}
 .submit-row{gap:12px;flex-wrap:wrap}
+
+.check-status{padding:12px 16px;border-radius:8px;background:#fff;white-space:pre-wrap;overflow-wrap:anywhere}.check-status[data-state=pass]{background:#e2f5e9;color:#164b30}.check-status[data-state=retry]{background:#fff1df;color:#633703}

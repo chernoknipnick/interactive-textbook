@@ -64,6 +64,8 @@ with sync_playwright() as p:
     expect(page.locator('#admin-section')).to_be_hidden();expect(page.locator('#admin-users tr')).to_have_count(0)
     page.evaluate("__accountTest.emit('SIGNED_IN',{id:'teacher-other',email:'teacher@example.test',user_metadata:{full_name:'Другой преподаватель'}})")
     expect(page.locator('#dashboard')).to_be_visible();expect(page.locator('#admin-section')).to_be_hidden()
+    expect(page.locator('#teacher-section')).to_be_hidden()
+    expect(page.locator('#feedback-section')).to_be_hidden()
     assert page.locator('#admin-metrics dd').count()==0
     page.evaluate("__accountTest.emit('SIGNED_OUT',null)")
     expect(page.locator('#auth')).to_be_visible()
@@ -165,10 +167,12 @@ with sync_playwright() as p:
     paced.evaluate("__accountTest.emit('SIGNED_IN',{id:'teacher-next',email:'next@example.test',user_metadata:{full_name:'Другой преподаватель'}})")
     expect(paced.locator('#account-email')).to_have_text('next@example.test')
     expect(group_name).to_have_value('')
-    group_name.fill('Черновик нового аккаунта')
+    expect(paced.locator('#teacher-section')).to_be_hidden()
+    new_profile = paced.locator('#profile-form input')
+    new_profile.fill('Черновик нового аккаунта')
     paced.evaluate("__accountTest.holds.textbook_create_group = false")
     paced.wait_for_function("__accountTest.finished.includes('textbook_create_group')")
-    expect(group_name).to_have_value('Черновик нового аккаунта')
+    expect(new_profile).to_have_value('Черновик нового аккаунта')
     expect(paced.locator('#account-refresh')).to_be_enabled()
     assert not errors,errors
     print('PASS partial refresh errors, feedback read/write race and stale mutation after account change',flush=True)

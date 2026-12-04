@@ -7,6 +7,40 @@
   setTimeout(close, Math.min(2147483647, Date.parse(config.until)-Date.now()));
   document.addEventListener("visibilitychange",()=>{if(expired()) close();});
 
+  const reviewMode=new URLSearchParams(location.search).get("role")==="teacher";
+  let client, ownerId;
+  async function requireOwner() {
+    if(!reviewMode) throw new Error("“Â·ÛÂÚÒˇ ‚ıÓ‰ ‡‰ÏËÌËÒÚ‡ÚÓ‡.");
+    if(!client) {
+      client=window.supabase.createClient(window.textbookConfig.url,window.textbookConfig.publishableKey,
+        {auth:{storageKey:"textbook-account-session"}});
+      client.auth.onAuthStateChange((_event,session)=>{
+        if(ownerId && session?.user?.id!==ownerId) location.replace("../account/");
+      });
+    }
+    const {data:auth,error}=await client.auth.getUser();
+    if(error || !auth.user) throw new Error("“Â·ÛÂÚÒˇ ‚ıÓ‰ ‡‰ÏËÌËÒÚ‡ÚÓ‡.");
+    const role=await client.from("textbook_administrators").select("user_id").eq("user_id",auth.user.id).maybeSingle();
+    if(role.error || role.data?.user_id!==auth.user.id) throw new Error("“Â·ÛÂÚÒˇ ‰ÓÒÚÛÔ ‡‰ÏËÌËÒÚ‡ÚÓ‡.");
+    ownerId=auth.user.id;
+  }
+  async function guardReview() {
+    document.getElementById("teacher").hidden=true;
+    try {
+      await requireOwner();
+      if(!document.hidden) document.getElementById("teacher").hidden=false;
+      return true;
+    } catch {location.replace("../account/");return false;}
+  }
+  if(reviewMode) {
+    document.addEventListener("visibilitychange",()=>{
+      if(document.hidden) document.getElementById("teacher").hidden=true;
+      else guardReview();
+    });
+    window.addEventListener("pagehide",()=>{document.getElementById("teacher").hidden=true;});
+    window.addEventListener("pageshow",e=>{if(e.persisted) guardReview();});
+  }
+
   const opening = new Promise((resolve,reject)=>{
     const req=indexedDB.open("it-textbook-java-pilot-"+config.until,1);
     req.onupgradeneeded=()=>req.result.createObjectStore("attempts",{keyPath:"id"});
@@ -126,31 +160,25 @@
     }
     if(path==="/api/attempts"){
       if(body){const row=newRow(body.exercise);return access("readwrite",(s,done)=>{s.add(row);done(row);});}
+      await requireOwner();
       return access("readonly",(s,done)=>{const r=s.getAll();r.onsuccess=()=>done(r.result.sort((a,b)=>b.started-a.started));});
     }
     const [, , ,id,action]=path.split("/");
-    if(!action) return get(id);
+    if(!action) {if(reviewMode) await requireOwner();return get(id);}
     if(action==="events"||action==="submit") return save(id,body,action==="submit");
-    if(action==="run") {
+    if(action==="run" || action==="check-run") {
       const row=await get(id);
       if(row.submitted||row.revision!==body.revision) throw new Error("–í–µ—Ä—Å–∏—è –∑–∞–ø—É—Å–∫–∞ —É—Å—Ç–∞—Ä–µ–ª–∞.");
-      return run(row.code,body.stdin);
+      return run(action==="check-run" ? body.sample : row.code,body.stdin);
     }
     throw new Error("–ù–µ–∏–∑–≤–µ—Å—Ç–Ω–æ–µ –¥–µ–π—Å—Ç–≤–∏–µ.");
-  }
-  function onExport(current) {
-    document.getElementById("exportAttempt").onclick=async()=>{
-      try{
-        const row=await get(current()), url=URL.createObjectURL(new Blob([JSON.stringify({format:"java-pilot-1",attempt:row})],{type:"application/json"}));
-        const link=document.createElement("a");link.href=url;link.download="java-practice-"+row.id+".json";link.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
-      }catch(e){document.getElementById("saveState").textContent=e.message;}
-    };
   }
   function onImport(refresh) {
     const file=document.getElementById("importFile"),status=document.getElementById("teacherState");
     document.getElementById("importAttempt").onclick=()=>file.click();
     file.onchange=async()=>{
       try {
+        await requireOwner();
         const f=file.files[0];if(!f)return;
         if(f.size>4_000_000) throw Error();
         const doc=JSON.parse(await f.text()), a=doc.attempt;
@@ -164,5 +192,5 @@
       }catch {status.textContent="–ù–µ —É–¥–∞–ª–æ—Å—å –æ—Ç–∫—Ä—ã—Ç—å —ç—Ç–æ—Ç —Ñ–∞–π–ª –ø–æ–ø—ã—Ç–∫–∏.";}finally {file.value="";}
     };
   }
-  window.javaPilot={request,onExport,onImport};
+  window.javaPilot={request,onImport,guardReview};
 })();

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Java-практикум</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/lab.css"><script defer src="/editor.js"></script><script defer src="/app.js"></script></head>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Java-практикум</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/lab.css"><script defer src="/checks.js"></script><script defer src="/editor.js"></script><script defer src="/app.js"></script></head>
 <body>
 <header><div class="top wrap"><a class="brand" href="/"><b aria-hidden="true">{ }</b> Практикум</a><nav aria-label="Роль"><a href="/" id="studentLink">Ученик</a><a href="/teacher" id="teacherLink">Преподаватель</a></nav></div></header>
 <main class="wrap">
@@ -22,7 +22,7 @@
 <div class="runbar"><span id="editorInfo">Java 21</span><div class="editor-actions"><button id="findCode" title="Поиск по коду (Ctrl+F)">Найти</button><button id="formatCode" title="Форматировать документ (Shift+Alt+F)" disabled>Форматировать</button><button id="commands" title="Команды редактора (F1)">Команды</button></div></div></section>
 <details id="consolePane" class="card console pane" open><summary><h2>Консоль</h2><span class="toggle-caption"></span></summary>
 <div class="console-grid"><div id="inputPanel"><label for="stdin">Входные данные</label><textarea id="stdin" rows="3" maxlength="1024" disabled>-5</textarea><small>Введите данные перед запуском. Можно в несколько строк.</small></div><div><h3>Вывод программы</h3><pre id="stdout" aria-live="polite">Здесь появится результат запуска.</pre><button id="goError" class="quiet compact" hidden>К строке с ошибкой</button></div></div></details>
-</div><div class="submit-row"><a class="btn" id="nextTask" hidden>Следующее задание →</a><button id="submit" hidden>Отправить работу</button></div>
+</div><p id="checkStatus" class="check-status" role="status" hidden></p><div class="submit-row"><a class="btn" id="nextTask" hidden>Следующее задание →</a><button id="submit" hidden>Проверить и сдать</button></div>
 </section>
 <section id="teacher" hidden><p class="eyebrow">JAVA &nbsp; / &nbsp; ПРОСМОТР РАБОТ</p><h1>История решения</h1><p class="intro">Выберите попытку и передвиньте ползунок к нужному моменту.</p>
 <div class="review-layout"><aside class="card"><div class="consolebar"><h2>Попытки</h2><button class="quiet compact" id="refresh" aria-label="Обновить список">Обновить</button></div><div id="attempts"></div></aside>

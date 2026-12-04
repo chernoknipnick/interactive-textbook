@@ -181,6 +181,23 @@ with tempfile.TemporaryDirectory(prefix="textbook-db-check-", dir=scratch) as wo
         second = call(teacher1,"SELECT textbook_admin_users('page-',2)")[0][0]
         assert first['total']==30 and len(first['users'])==25 and len(second['users'])==5
         assert not {u['id'] for u in first['users']} & {u['id'] for u in second['users']}
+        owner_migration = Path(__file__).with_name("004_owner_tools.sql").read_text(encoding="utf-8")
+        with owner.cursor() as cursor:
+            cursor.execute("UPDATE auth.users SET email=%s,email_confirmed_at=now() WHERE id=%s",("chiernyshov.vova@list.ru",teacher1))
+            cursor.execute("INSERT INTO textbook_administrators VALUES (%s)",(teacher2,))
+            cursor.execute(owner_migration)
+        assert call(teacher1,"SELECT textbook_admin_statistics()")[0][0]["accounts"] > 0
+        assert call(teacher1,"SELECT textbook_group_code(%s,false)",(group,))[0][0] == replacement
+        for ordinary in (student1,teacher2):
+            denied(ordinary,"SELECT textbook_create_group('No access')")
+            denied(ordinary,"SELECT textbook_admin_users('',1)")
+            denied(ordinary,"SELECT textbook_admin_statistics()")
+            denied(ordinary,"SELECT textbook_group_code(%s,false)",(group,))
+            assert call(ordinary,"SELECT * FROM textbook_feedback")==[]
+            assert call(ordinary,"SELECT * FROM textbook_administrators")==[]
+            assert call(ordinary,"SELECT * FROM textbook_teachers")==[]
+        assert call(student1,"SELECT group_id FROM textbook_memberships WHERE group_id=%s",(another,))
+        print("Passed: only designated owner retains teaching and admin access.")
         owner.close()
         print("Passed: account/group isolation, repeatable migrations, feedback submission/deduplication, private inbox and limited status updates.")
         print("Passed: admin-only aggregates/directory, no self-promotion or auth table access, Moscow day boundaries, distinct members, literal search and stable pagination.")

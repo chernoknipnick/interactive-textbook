@@ -134,7 +134,7 @@ async function student() {
     editor.setPosition({lineNumber:firstError,column:1});
     editor.revealLineInCenter(firstError);editor.focus();
   };
-  const finalStatus=window.javaPilot ? "Работа сохранена в этом браузере. Скачайте попытку и передайте файл преподавателю." : "Финальная версия и история доступны преподавателю.";
+  const finalStatus=window.javaPilot ? "Работа сохранена в этом браузере." : "Финальная версия и история доступны преподавателю.";
 
   let item=null, rev=0, pending=[], last="", hintCount=0, saving=null, busy=false, latestMs=0, consoleText="", release=null;
   function paint() {
@@ -154,8 +154,7 @@ async function student() {
     $("formatCode").disabled=!active || busy;
     $("hint").disabled=!active || busy || hintCount>=hints.length;
     $("run").disabled=$("stdin").disabled=!active || busy;
-    $("viewSubmission").hidden=!item?.submitted;
-    if($("exportAttempt")) $("exportAttempt").hidden=!item?.submitted;
+    $("viewSubmission").hidden=Boolean(window.javaPilot) || !item?.submitted;
     if(item) $("viewSubmission").href=$("teacherLink").href.split("#")[0]+"#"+item.id;
     $("studentState").textContent=item?.submitted?"Работа сдана":active?"Идёт запись решения":"Тестовая попытка";
   }
@@ -223,6 +222,11 @@ async function student() {
     }
     $("stdout").textContent=consoleText||"Здесь появится результат запуска.";
     paint();controls();
+    const status=$("checkStatus");
+    status.hidden=true;
+    if(item.submitted && item.events.at(-1)?.checked===true) {
+      status.hidden=false;status.dataset.state="pass";status.textContent="Верно! Все проверки пройдены. Работа сдана.";
+    }
     state.textContent=item.submitted?finalStatus:"Черновик восстановлен.";
     if(pending.length) await flush();
   }
@@ -244,6 +248,7 @@ async function student() {
     if(painting || !item || item.submitted) return;
     const value=model.getValue();
     if(value===last) return;
+    $("checkStatus").hidden=true;
     if(new TextEncoder().encode(value).length>65536) {
       paint();state.textContent="Предел редактора — 64 КиБ.";return;
     }
@@ -297,15 +302,26 @@ async function student() {
     busy=true;controls();
     try {
       await flush();
+      const status=$("checkStatus");
+      status.hidden=false;status.dataset.state="pending";
+      const progress=text=>{status.textContent=text;};
+      await javaChecks.check(task?.id ?? "temperature",last,
+        (sample,stdin)=>api("/api/attempts/"+item.id+"/check-run",{revision:rev,sample,stdin}),progress);
+      record("result",{ok:true,output:"Все проверки задания пройдены.",checked:true});
+      await flush();
       const result=await api("/api/attempts/"+item.id+"/submit",{base:rev,events:[]});
       item.submitted=result.submitted;
+      status.dataset.state="pass";
+      status.textContent=$("nextTask").hasAttribute("href") ? "Верно! Работа сдана. Можно перейти к следующему заданию." : "Верно! Вы завершили последнее задание.";
       if(release) {release();release=null;}
       localStorage.removeItem(prefix+item.id);
       state.textContent=finalStatus;
-    } catch(e) {state.textContent="Сдача не подтверждена. "+e.message;}
+    } catch(e) {
+      const status=$("checkStatus");status.hidden=false;status.dataset.state="retry";
+      status.textContent="Пока не сдано. "+e.message;state.textContent="Можно исправить код и повторить проверку.";
+    }
     finally {busy=false;controls();}
   };
-  if(window.javaPilot) window.javaPilot.onExport(()=>item?.submitted ? item.id : null);
   setInterval(()=>{if(item && !item.submitted && pending.length) flush().catch(()=>state.textContent="Нет подтверждения сервера. Черновик остаётся в браузере.");},10000);
   const old=localStorage.getItem(activeKey);
   last=task?.starter ?? (await api("/api/exercise")).starter;paint();
@@ -401,6 +417,12 @@ async function teacher() {
   await refresh();
 }
 const reviewing=window.javaPilot ? new URLSearchParams(location.search).get("role")==="teacher" : location.pathname==="/teacher";
-$(reviewing?"teacher":"student").hidden=false;
-$(reviewing?"teacherLink":"studentLink").setAttribute("aria-current","page");
-(reviewing?teacher():student()).catch(e=>$(reviewing?"teacherState":"saveState").textContent=e.message);
+async function initPractice() {
+  if(reviewing && window.javaPilot) {
+    if(!await window.javaPilot.guardReview()) return;
+    $("teacherLink").hidden=false;
+  } else $(reviewing?"teacher":"student").hidden=false;
+  $(reviewing?"teacherLink":"studentLink").setAttribute("aria-current","page");
+  await (reviewing?teacher():student());
+}
+initPractice().catch(e=>$(reviewing?"teacherState":"saveState").textContent=e.message);

@@ -413,7 +413,7 @@ async function loadAccount(identity, version, background) {
     const [auth, profileResult, rolesResult] = await Promise.all([
       verifyUser(),
       client.from("textbook_profiles").select("full_name").eq("user_id", identity).maybeSingle(),
-      client.from("textbook_teachers").select("user_id").eq("user_id", identity)
+      client.from("textbook_administrators").select("user_id").eq("user_id", identity)
     ]);
     if (!current()) return false;
     const {user} = checked(auth);
