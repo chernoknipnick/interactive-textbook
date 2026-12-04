@@ -25,6 +25,22 @@ jobs:
         run: python scripts/build.py
       - name: Check static artifact
         run: python -m unittest discover -s tests -v
+      - name: Check Java trial window
+        id: pilot
+        run: |
+          echo "active=$(python labs/java-practice/pilot/window.py)" >> "$GITHUB_OUTPUT"
+      - name: Set up Node
+        if: steps.pilot.outputs.active == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Java editor
+        if: steps.pilot.outputs.active == 'true'
+        working-directory: labs/java-practice
+        run: npm ci --no-audit --no-fund
+      - name: Add temporary Java practice
+        if: steps.pilot.outputs.active == 'true'
+        run: python labs/java-practice/pilot/build.py build
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload static website

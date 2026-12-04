@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Java-практикум</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/lab.css"><script defer src="/editor.js"></script><script defer src="/app.js"></script></head>
+<body>
+<header><div class="top wrap"><a class="brand" href="/"><b aria-hidden="true">{ }</b> Практикум</a><nav aria-label="Роль"><a href="/" id="studentLink">Ученик</a><a href="/teacher" id="teacherLink">Преподаватель</a></nav></div></header>
+<main class="wrap">
+<section id="student" hidden>
+<div class="exercise-heading"><div><p class="eyebrow">JAVA &nbsp; / &nbsp; УСЛОВНЫЕ ОПЕРАТОРЫ</p><h1>Температура за окном</h1></div>
+<div class="actions"><button class="primary" id="start" disabled>Приступить</button><a href="/teacher" class="btn" id="viewSubmission" hidden>Открыть историю</a></div></div>
+<div class="statebar"><strong id="studentState">Тестовая попытка</strong><small id="saveState" role="status">Нажмите «Приступить», чтобы редактировать код. На этом компьютере сохраняются правки, вставки, запуски и подсказки.</small></div>
+<div class="studio">
+<details id="assignment" class="card task pane" open><summary><h2>Задание</h2><span class="toggle-caption"></span></summary>
+<div class="task-grid"><div><p>Считайте одно целое число — температуру в градусах. Если она ниже нуля, выведите <code>Мороз</code>. В остальных случаях выведите <code>Без мороза</code>.</p>
+<details id="lesson"><summary>Мини-лекция об if / else</summary><p>Java проверяет выражение в скобках после <code>if</code>. При значении <code>true</code> выполняется первая ветвь. При <code>false</code> выполняется ветвь <code>else</code>.</p><pre>if (score &gt; 10) {
+    System.out.println("Бонус");
+} else {
+    System.out.println("Обычный балл");
+}</pre></details><button id="hint" class="quiet" disabled>Показать подсказку</button><p id="hintText" class="note" aria-live="polite"></p></div>
+<table><caption>Примеры</caption><thead><tr><th>Ввод</th><th>Вывод</th></tr></thead><tbody><tr><td>−5</td><td>Мороз</td></tr><tr><td>0</td><td>Без мороза</td></tr><tr><td>8</td><td>Без мороза</td></tr></tbody></table></div></details>
+<section id="editorPane" class="editor"><div class="editorbar"><h2 class="file">Main.java</h2><div class="editor-actions"><button class="primary" id="run" disabled>▶ Запустить код <kbd>F5</kbd></button><button id="expandEditor" aria-pressed="false">На весь экран</button><button id="foldEditor" aria-controls="code" aria-expanded="true">Свернуть</button></div></div>
+<div id="code" aria-label="Редактор Main.java"></div>
+<div class="runbar"><span id="editorInfo">Java 21</span><div class="editor-actions"><button id="findCode" title="Поиск по коду (Ctrl+F)">Найти</button><button id="formatCode" title="Форматировать документ (Shift+Alt+F)" disabled>Форматировать</button><button id="commands" title="Команды редактора (F1)">Команды</button></div></div></section>
+<details id="consolePane" class="card console pane" open><summary><h2>Консоль</h2><span class="toggle-caption"></span></summary>
+<div class="console-grid"><div><label for="stdin">Входные данные</label><textarea id="stdin" rows="3" maxlength="1024" disabled>-5</textarea><small>Введите данные перед запуском. Можно в несколько строк.</small></div><div><h3>Вывод программы</h3><pre id="stdout" aria-live="polite">Здесь появится результат запуска.</pre><button id="goError" class="quiet compact" hidden>К строке с ошибкой</button></div></div></details>
+</div><div class="submit-row"><button id="submit" hidden>Отправить работу</button></div>
+</section>
+<section id="teacher" hidden><p class="eyebrow">JAVA &nbsp; / &nbsp; ПРОСМОТР РАБОТ</p><h1>История решения</h1><p class="intro">Выберите попытку и передвиньте ползунок к нужному моменту.</p>
+<div class="review-layout"><aside class="card"><div class="consolebar"><h2>Попытки</h2><button class="quiet compact" id="refresh" aria-label="Обновить список">Обновить</button></div><div id="attempts"></div></aside>
+<div id="empty" class="card empty">Пока нет попыток. Откройте раздел «Ученик» и нажмите «Приступить».</div>
+<div id="review" hidden><div class="card player"><div class="consolebar"><h2>Шкала времени</h2><span id="clock" class="time"></span></div><input id="seek" type="range" min="0" max="1" value="0" aria-label="Время воспроизведения"><div class="controls"><button id="play" class="primary">▶ Смотреть</button><label>Скорость <select id="speed"><option value="1">×1</option><option value="2">×2</option><option value="4">×4</option></select></label><label><input type="checkbox" id="skip" checked> Пропускать паузы</label></div></div>
+<section class="editor"><div class="editorbar"><span class="file">Main.java</span><span class="lang" id="eventName"></span></div><pre id="replayCode" tabindex="0" aria-label="Код в выбранный момент"></pre></section>
+<div class="card"><h2>Консоль в этот момент</h2><pre class="output" id="replayConsole"></pre></div><div class="card"><h2>События</h2><div id="marks" class="marks"></div></div></div></div><p role="status" id="teacherState"></p></section>
+</main></body></html>

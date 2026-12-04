@@ -1,0 +1,33 @@
+name: Close temporary Java practice
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '54 16 5,6 12 *'
+    - cron: '21 17,18 5,6 12 *'
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: close-java-trial
+jobs:
+  close:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - name: Read current trial window
+        id: window
+        working-directory: labs/java-practice/pilot
+        run: echo "state=$(python -c 'from window import state; print(state())')" >> "$GITHUB_OUTPUT"
+      - name: Republish regular textbook
+        if: steps.window.outputs.state == 'expired'
+        run: gh workflow run pages.yml --ref main
+      - name: Remove only the expired trial window
+        if: steps.window.outputs.state == 'expired'
+        run: |
+          path=labs/java-practice/pilot-window.json
+          sha=$(git rev-parse "HEAD:$path")
+          gh api --method DELETE "repos/$GITHUB_REPOSITORY/contents/$path" -f sha="$sha" -f branch=main -f message="Close the one-day Java practice trial"

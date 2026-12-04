@@ -1,0 +1,26 @@
+{
+  "jdk.zip": {
+    "url": "https://theseus-rs.github.io/ristretto/runtime/24e4e88c40d8ed42-jdk-21.zip",
+    "sha256": "24e4e88c40d8ed42c185e425fe6291d5b65b8b50bd7f145c696fccb05c5cc8af"
+  },
+  "runner.core.wasm": {
+    "url": "https://theseus-rs.github.io/ristretto/runtime/f476d6ee83c86d2d-runner.core.wasm",
+    "sha256": "f476d6ee83c86d2d35c04cfa7c2d5327d2e195ec6e813247311bff45027853db"
+  },
+  "runner.core2.wasm": {
+    "url": "https://theseus-rs.github.io/ristretto/runtime/1be8326940d7f9ce-runner.core2.wasm",
+    "sha256": "1be8326940d7f9cef2a3beb317dc4f05b5b92dd158061ea2189cb4f381514cc5"
+  },
+  "runner.core3.wasm": {
+    "url": "https://theseus-rs.github.io/ristretto/runtime/733f6776b5fc50f0-runner.core3.wasm",
+    "sha256": "733f6776b5fc50f0cd8660e626879abecd7654c67eed89c0e2c89f0bcf8afc2b"
+  },
+  "runner.worker.js": {
+    "url": "https://theseus-rs.github.io/ristretto/assets/runner.worker-B9b5oAck.js",
+    "sha256": "26fbf83111fb52c859183e462a963ce23215bb2fcb2a408e41f5fcddbe1c15a9"
+  },
+  "THIRD_PARTY_LICENSES.txt": {
+    "url": "https://theseus-rs.github.io/ristretto/runtime/THIRD_PARTY_LICENSES.txt",
+    "sha256": "35906dad8232a32a315a56ee81f8506d1de0afb425971175595230e676ee545b"
+  }
+}
