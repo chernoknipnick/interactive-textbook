@@ -10,7 +10,7 @@
   const reviewMode=new URLSearchParams(location.search).get("role")==="teacher";
   let client, ownerId;
   async function requireOwner() {
-    if(!reviewMode) throw new Error("��������� ���� ��������������.");
+    if(!reviewMode) throw new Error("Требуется вход администратора.");
     if(!client) {
       client=window.supabase.createClient(window.textbookConfig.url,window.textbookConfig.publishableKey,
         {auth:{storageKey:"textbook-account-session"}});
@@ -19,9 +19,9 @@
       });
     }
     const {data:auth,error}=await client.auth.getUser();
-    if(error || !auth.user) throw new Error("��������� ���� ��������������.");
+    if(error || !auth.user) throw new Error("Требуется вход администратора.");
     const role=await client.from("textbook_administrators").select("user_id").eq("user_id",auth.user.id).maybeSingle();
-    if(role.error || role.data?.user_id!==auth.user.id) throw new Error("��������� ������ ��������������.");
+    if(role.error || role.data?.user_id!==auth.user.id) throw new Error("Требуется доступ администратора.");
     ownerId=auth.user.id;
   }
   async function guardReview() {
@@ -122,9 +122,9 @@
     const raw=Array.from(new TextEncoder().encode(input+"\n"),b=>b>127?b-256:b).join(",");
     return source.slice(0,at)+" static {java.lang.System.setIn(new java.io.ByteArrayInputStream(new byte[]{"+raw+"}));} "+source.slice(at);
   }
-  async function run(source,input) {
+  async function run(source,input,showPhase=true) {
     const status=document.getElementById("stdout");
-    status.textContent="Загружается Java 21. При первом запуске — около 23 МБ…";
+    if(showPhase) status.textContent="Загружается Java 21. При первом запуске — около 23 МБ…";
     const assets=await runtime();
     if(expired()) throw new Error("Суточная проба завершена.");
     const worker=new Worker("./runtime/runner.worker.js",{type:"module"});
@@ -139,7 +139,7 @@
       worker.onerror=()=>finish(false,"Браузер не смог запустить среду Java.");
       worker.onmessage=({data:e})=>{
         if(e.type==="phase") {
-          status.textContent=e.phase==="running"?"Программа выполняется…":"Компиляция в браузере…";
+          if(showPhase) status.textContent=e.phase==="running"?"Программа выполняется…":"Компиляция в браузере…";
           if(e.phase==="running") timeout(20000);
         } else if(e.type==="output"){
           output+=e.text;
@@ -169,7 +169,7 @@
     if(action==="run" || action==="check-run") {
       const row=await get(id);
       if(row.submitted||row.revision!==body.revision) throw new Error("Версия запуска устарела.");
-      return run(action==="check-run" ? body.sample : row.code,body.stdin);
+      return run(action==="check-run" ? body.sample : row.code,body.stdin,action==="run");
     }
     throw new Error("Неизвестное действие.");
   }
