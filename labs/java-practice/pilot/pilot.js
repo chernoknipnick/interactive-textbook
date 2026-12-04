@@ -40,8 +40,11 @@
   function get(id) {
     return access("readonly",(s,done,fail)=>{const r=s.get(id);r.onsuccess=()=>r.result?done(r.result):fail(new Error("Попытка не найдена в этом браузере."));});
   }
-  function newRow() {
-    return {id:crypto.randomUUID(), started:Date.now(), submitted:null, starter:config.starter,code:config.starter,revision:0,events:[]};
+  function newRow(exercise="temperature", starter) {
+    const task=config.exercises.find(s=>s.id===exercise);
+    if(!task && exercise!=="temperature") throw new Error("Неизвестное задание.");
+    starter=starter ?? task?.starter ?? config.starter;
+    return {id:crypto.randomUUID(), started:Date.now(), submitted:null, exercise,starter,code:starter,revision:0,events:[]};
   }
   function save(id,batch,submit) {
     return access("readwrite",(s,done,fail)=>{
@@ -115,13 +118,14 @@
   }
   async function request(path,body) {
     if(expired()){close();throw new Error("Проба завершена.");}
+    if(path==="/api/exercises") return config.exercises;
     if(path==="/api/exercise") return {starter:config.starter};
     if(path==="/api/format"){
       try {const {formatJava}=await import("./format.mjs");return {code:await formatJava(body.code)};}
       catch {throw new Error("Не удалось отформатировать код. Проверьте синтаксис.");}
     }
     if(path==="/api/attempts"){
-      if(body){const row=newRow();return access("readwrite",(s,done)=>{s.add(row);done(row);});}
+      if(body){const row=newRow(body.exercise);return access("readwrite",(s,done)=>{s.add(row);done(row);});}
       return access("readonly",(s,done)=>{const r=s.getAll();r.onsuccess=()=>done(r.result.sort((a,b)=>b.started-a.started));});
     }
     const [, , ,id,action]=path.split("/");
@@ -151,7 +155,8 @@
         if(f.size>4_000_000) throw Error();
         const doc=JSON.parse(await f.text()), a=doc.attempt;
         if(doc.format!=="java-pilot-1"||!Array.isArray(a.events)||a.events.length>40000||!Number.isSafeInteger(a.started)||!Number.isSafeInteger(a.submitted)||a.submitted<a.started) throw Error();
-        const row=newRow();row.started=a.started;row.submitted=a.submitted;
+        if(typeof a.starter!=="string" || a.starter.length>65536) throw Error();
+        const row=newRow(a.exercise ?? "temperature",a.starter);row.started=a.started;row.submitted=a.submitted;
         for(const e of a.events) change(row,e);
         if(row.code!==a.code) throw Error();
         await access("readwrite",(s,done)=>{s.put(row);done();});

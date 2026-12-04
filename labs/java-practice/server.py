@@ -15,6 +15,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from exercises import STEPS, BY_ID
+
 ROOT = Path(__file__).resolve().parent
 IMAGE = "eclipse-temurin:21-jdk-jammy"
 SLOTS = threading.BoundedSemaphore(2)
@@ -60,6 +62,11 @@ def setup():
             attempt TEXT NOT NULL, seq INTEGER NOT NULL, data TEXT NOT NULL,
             PRIMARY KEY(attempt, seq));
         """)
+        columns = {row["name"] for row in db.execute("PRAGMA table_info(attempts)")}
+        if "exercise" not in columns:
+            db.execute("ALTER TABLE attempts ADD COLUMN exercise TEXT DEFAULT 'temperature'")
+        if "starter" not in columns:
+            db.execute("ALTER TABLE attempts ADD COLUMN starter TEXT")
 
 
 def now():
@@ -200,16 +207,22 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(payload,dict): raise ValueError()
             if path=="/api/exercise" and not post:
                 result={"starter":STARTER}
+            elif not post and path=="/api/exercises":
+                result=STEPS
             elif post and path=="/api/format":
                 result=format_java(payload.get("code"))
             elif path=="/api/attempts":
                 with connection() as db:
                     if post:
                         key=uuid.uuid4().hex
-                        db.execute("INSERT INTO attempts(id,started,code) VALUES(?,?,?)",(key,now(),STARTER))
+                        exercise=payload.get("exercise","temperature")
+                        if exercise != "temperature" and exercise not in BY_ID:
+                            raise Problem(400,"Неизвестное задание.")
+                        starter=BY_ID[exercise]["starter"] if exercise in BY_ID else STARTER
+                        db.execute("INSERT INTO attempts(id,started,code,exercise,starter) VALUES(?,?,?,?,?)",(key,now(),starter,exercise,starter))
                         result=attempt(db,key)
                     else:
-                        result=[dict(r) for r in db.execute("SELECT id,started,submitted,revision FROM attempts ORDER BY started DESC")]
+                        result=[dict(r) for r in db.execute("SELECT id,started,submitted,revision,exercise FROM attempts ORDER BY started DESC")]
             elif path.startswith("/api/attempts/"):
                 parts=path.split("/")
                 key=parts[3]
@@ -217,7 +230,7 @@ class Handler(BaseHTTPRequestHandler):
                     with connection() as db:
                         db.execute("BEGIN")
                         result=attempt(db,key)
-                        result["starter"]=STARTER
+                        result["starter"]=result["starter"] or STARTER
                         result["events"]=[json.loads(r[0]) for r in db.execute("SELECT data FROM events WHERE attempt=? ORDER BY seq",(key,))]
                 elif post and len(parts)==5 and parts[4] in ("events","submit"):
                     result=save(key,payload,parts[4]=="submit")

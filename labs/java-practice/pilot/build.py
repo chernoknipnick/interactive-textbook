@@ -14,7 +14,7 @@ import urllib.request
 LAB = Path(__file__).resolve().parents[1]
 PILOT = LAB / "pilot"
 sys.path.insert(0, str(LAB))
-from server import STARTER
+from server import STARTER, STEPS
 
 
 def materialize_runtime(target):
@@ -53,7 +53,7 @@ def build(website, until):
     html = html.replace('<div id="attempts">','<button id="importAttempt" class="quiet">Открыть файл попытки</button><input id="importFile" type="file" accept=".json,application/json" hidden><div id="attempts">')
     html = html.replace('</main>', '<p class="note"><a href="./runtime/THIRD_PARTY_LICENSES.txt">Java-среда Ristretto и лицензии</a> · <a href="./vendor/LICENSE">Monaco Editor</a></p></main>')
     (root / "index.html").write_text(html, encoding="utf-8")
-    config = json.dumps({"until":until,"starter":STARTER},ensure_ascii=False)
+    config = json.dumps({"until":until,"starter":STARTER,"exercises":STEPS},ensure_ascii=False)
     (root / "config.js").write_text("window.pilotConfig="+config+";\n",encoding="utf-8")
     shutil.copyfile(PILOT / "pilot.js", root / "pilot.js")
     package = LAB / "node_modules/monaco-editor"

@@ -1,6 +1,6 @@
 "use strict";
 const $ = id => document.getElementById(id);
-const hints = ["Проверьте граничное значение. При нуле программа должна вывести «Без мороза».", "Сравните temperature с нулём с помощью <. Для второго варианта используйте ветвь else."];
+const legacyHints = ["Проверьте граничное значение. При нуле программа должна вывести «Без мороза».", "Сравните temperature с нулём с помощью <. Для второго варианта используйте ветвь else."];
 const names = {edit:"Правка", paste:"Вставка", copy:"Копирование", hint:"Подсказка", run:"Запуск", result:"Результат"};
 async function api(path, body) {
   if (window.javaPilot) return window.javaPilot.request(path, body);
@@ -29,6 +29,46 @@ function runOutput(e) {
   return (e.ok?"Завершено":"Ошибка")+"\n"+(e.output || "(нет вывода)");
 }
 async function student() {
+  const tasks=await api("/api/exercises");
+  const prefix=window.javaPilot ? "textbook-java-pilot-"+window.pilotConfig.until+"/" : "java-lab-v1/";
+  const legacy=localStorage.getItem(prefix+"active");
+  const requested=new URLSearchParams(location.search).get("task");
+  const task=tasks.find(t=>t.id===requested) || (requested==="temperature" ? null : tasks[0]);
+  const hints=task?.hints ?? legacyHints;
+  const activeKey=task ? prefix+"active/"+task.id : prefix+"active";
+  const picker=$("exercisePicker");
+  function taskUrl(id) {const url=new URL(location.href);url.searchParams.set("task",id);url.hash="";return url.href;}
+  for(const lab of [1,2]) {
+    const group=document.createElement("optgroup");group.label="Лабораторная "+lab+" · вариант 1";
+    for(const t of tasks.filter(t=>t.lab===lab)) group.append(new Option("ЛР"+lab+" · "+t.title,t.id));
+    picker.append(group);
+  }
+  if(legacy || !task) picker.add(new Option("Предыдущее пробное задание · Температура за окном","temperature"));
+  picker.value=task?.id ?? "temperature";
+  picker.onchange=()=>location.assign(taskUrl(picker.value));
+  if(task) {
+    const index=tasks.indexOf(task);
+    document.querySelector("#student h1").textContent=task.title;
+    document.querySelector("#student .eyebrow").textContent="ЛР"+task.lab+" · Вариант 1 · Задание "+task.number+" · Шаг "+(index+1)+" из "+tasks.length;
+    $("instruction").textContent=task.instruction;
+    $("lesson").hidden=true;
+    const source=$("labSource");source.hidden=false;
+    const article="java/work-lab0"+task.lab+".html";
+    source.href=window.javaPilot ? "../"+article : "https://chernoknipnick.github.io/interactive-textbook/"+article;
+    source.textContent="Открыть ЛР"+task.lab+" целиком ↗";
+    const table=document.querySelector("#assignment table"), body=table.tBodies[0];
+    body.replaceChildren();
+    table.tHead.rows[0].cells[0].hidden=!task.readsInput;
+    for(const [input,output] of task.examples){
+      const row=body.insertRow();
+      if(task.readsInput) row.insertCell().textContent=input;
+      row.insertCell().textContent=output;
+    }
+    $("inputPanel").hidden=!task.readsInput;
+    $("inputPanel").parentElement.classList.toggle("output-only",!task.readsInput);
+    $("stdin").value=task.examples[0][0];
+    if(tasks[index+1]) $("nextTask").href=taskUrl(tasks[index+1].id);
+  }
   const host=$("code"), state=$("saveState");
   const editor=await createJavaEditor(host);
   const model=editor.getModel();
@@ -95,7 +135,7 @@ async function student() {
     editor.revealLineInCenter(firstError);editor.focus();
   };
   const finalStatus=window.javaPilot ? "Работа сохранена в этом браузере. Скачайте попытку и передайте файл преподавателю." : "Финальная версия и история доступны преподавателю.";
-  const prefix=window.javaPilot ? "textbook-java-pilot-"+window.pilotConfig.until+"/" : "java-lab-v1/", activeKey=prefix+"active";
+
   let item=null, rev=0, pending=[], last="", hintCount=0, saving=null, busy=false, latestMs=0, consoleText="", release=null;
   function paint() {
     painting=true;
@@ -103,6 +143,8 @@ async function student() {
   }
   function controls() {
     const active=item && !item.submitted;
+    picker.disabled=busy;
+    $("nextTask").hidden=!item?.submitted || !$("nextTask").hasAttribute("href");
     editor.updateOptions({readOnly:!active || busy});
     $("start").hidden=!!active;
     $("start").disabled=busy;
@@ -169,7 +211,7 @@ async function student() {
     rev=item.revision;
     last=item.starter;
     hintCount=0;latestMs=0;consoleText="";
-    $("hintText").textContent="";$("stdin").value="-5";
+    $("hintText").textContent="";$("stdin").value=task?.examples[0][0] ?? "-5";
     item.events.forEach(updateFrom);
     pending=[];
     const stored=localStorage.getItem(prefix+id);
@@ -187,7 +229,7 @@ async function student() {
   $("start").onclick=async()=>{
     busy=true;controls();
     try {
-      const a=await api("/api/attempts",{});
+      const a=await api("/api/attempts",{exercise:task?.id ?? "temperature"});
       localStorage.setItem(activeKey,a.id);
       await open(a.id);
       state.textContent="История записывается с момента старта.";
@@ -266,7 +308,7 @@ async function student() {
   if(window.javaPilot) window.javaPilot.onExport(()=>item?.submitted ? item.id : null);
   setInterval(()=>{if(item && !item.submitted && pending.length) flush().catch(()=>state.textContent="Нет подтверждения сервера. Черновик остаётся в браузере.");},10000);
   const old=localStorage.getItem(activeKey);
-  last=(await api("/api/exercise")).starter;paint();
+  last=task?.starter ?? (await api("/api/exercise")).starter;paint();
   if(old) {
     try {await open(old);}
     catch(e){state.textContent=e.message; if(!item) { $("start").disabled=false; $("start").textContent="Новая попытка"; } }
@@ -274,6 +316,7 @@ async function student() {
 }
 
 async function teacher() {
+  const tasks=await api("/api/exercises");
   let selected=null, events=[], snapshots=[], pos=0, duration=0, playing=false, frame=0, lastTick=0, selection=0;
   const list=$("attempts"), seek=$("seek");
   function fold(s,e) {
@@ -347,7 +390,8 @@ async function teacher() {
     const items=await api("/api/attempts");list.replaceChildren();
     for(const [i,a] of items.entries()) {
       const b=document.createElement("button"), detail=document.createElement("small");b.className="attempt";b.dataset.id=a.id;
-      b.append("Попытка "+(items.length-i));detail.textContent=(a.submitted?"Сдана":"Черновик")+" · "+new Date(a.started).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});b.append(detail);
+      const task=tasks.find(t=>t.id===a.exercise);
+      b.append(task ? "ЛР"+task.lab+" · "+task.title : "Температура за окном");detail.textContent=(a.submitted?"Сдана":"Черновик")+" · "+new Date(a.started).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});b.append(detail);
       b.onclick=()=>choose(a.id).catch(e=>$("teacherState").textContent=e.message);list.append(b);
     }
     if(items.length) await choose(items.find(a=>a.id===location.hash.slice(1))?.id||items[0].id);

@@ -4,12 +4,13 @@
 <header><div class="top wrap"><a class="brand" href="/"><b aria-hidden="true">{ }</b> Практикум</a><nav aria-label="Роль"><a href="/" id="studentLink">Ученик</a><a href="/teacher" id="teacherLink">Преподаватель</a></nav></div></header>
 <main class="wrap">
 <section id="student" hidden>
+<div class="route"><label for="exercisePicker">Выбрать задание</label><select id="exercisePicker" disabled></select><a id="labSource" hidden target="_blank" rel="noopener">Открыть лабораторную ↗</a></div>
 <div class="exercise-heading"><div><p class="eyebrow">JAVA &nbsp; / &nbsp; УСЛОВНЫЕ ОПЕРАТОРЫ</p><h1>Температура за окном</h1></div>
 <div class="actions"><button class="primary" id="start" disabled>Приступить</button><a href="/teacher" class="btn" id="viewSubmission" hidden>Открыть историю</a></div></div>
 <div class="statebar"><strong id="studentState">Тестовая попытка</strong><small id="saveState" role="status">Нажмите «Приступить», чтобы редактировать код. На этом компьютере сохраняются правки, вставки, запуски и подсказки.</small></div>
 <div class="studio">
 <details id="assignment" class="card task pane" open><summary><h2>Задание</h2><span class="toggle-caption"></span></summary>
-<div class="task-grid"><div><p>Считайте одно целое число — температуру в градусах. Если она ниже нуля, выведите <code>Мороз</code>. В остальных случаях выведите <code>Без мороза</code>.</p>
+<div class="task-grid"><div><p id="instruction">Считайте одно целое число — температуру в градусах. Если она ниже нуля, выведите <code>Мороз</code>. В остальных случаях выведите <code>Без мороза</code>.</p>
 <details id="lesson"><summary>Мини-лекция об if / else</summary><p>Java проверяет выражение в скобках после <code>if</code>. При значении <code>true</code> выполняется первая ветвь. При <code>false</code> выполняется ветвь <code>else</code>.</p><pre>if (score &gt; 10) {
     System.out.println("Бонус");
 } else {
@@ -20,8 +21,8 @@
 <div id="code" aria-label="Редактор Main.java"></div>
 <div class="runbar"><span id="editorInfo">Java 21</span><div class="editor-actions"><button id="findCode" title="Поиск по коду (Ctrl+F)">Найти</button><button id="formatCode" title="Форматировать документ (Shift+Alt+F)" disabled>Форматировать</button><button id="commands" title="Команды редактора (F1)">Команды</button></div></div></section>
 <details id="consolePane" class="card console pane" open><summary><h2>Консоль</h2><span class="toggle-caption"></span></summary>
-<div class="console-grid"><div><label for="stdin">Входные данные</label><textarea id="stdin" rows="3" maxlength="1024" disabled>-5</textarea><small>Введите данные перед запуском. Можно в несколько строк.</small></div><div><h3>Вывод программы</h3><pre id="stdout" aria-live="polite">Здесь появится результат запуска.</pre><button id="goError" class="quiet compact" hidden>К строке с ошибкой</button></div></div></details>
-</div><div class="submit-row"><button id="submit" hidden>Отправить работу</button></div>
+<div class="console-grid"><div id="inputPanel"><label for="stdin">Входные данные</label><textarea id="stdin" rows="3" maxlength="1024" disabled>-5</textarea><small>Введите данные перед запуском. Можно в несколько строк.</small></div><div><h3>Вывод программы</h3><pre id="stdout" aria-live="polite">Здесь появится результат запуска.</pre><button id="goError" class="quiet compact" hidden>К строке с ошибкой</button></div></div></details>
+</div><div class="submit-row"><a class="btn" id="nextTask" hidden>Следующее задание →</a><button id="submit" hidden>Отправить работу</button></div>
 </section>
 <section id="teacher" hidden><p class="eyebrow">JAVA &nbsp; / &nbsp; ПРОСМОТР РАБОТ</p><h1>История решения</h1><p class="intro">Выберите попытку и передвиньте ползунок к нужному моменту.</p>
 <div class="review-layout"><aside class="card"><div class="consolebar"><h2>Попытки</h2><button class="quiet compact" id="refresh" aria-label="Обновить список">Обновить</button></div><div id="attempts"></div></aside>
