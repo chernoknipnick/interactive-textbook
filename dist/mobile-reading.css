@@ -1,0 +1,80 @@
+/* Loaded after both themes, only on small screens with reading surfaces. */
+body .tb-brand:has(.tb-course-abbr) .tb-course-name { display: none; }
+body .tb-brand .tb-course-abbr { display: inline; text-decoration: none; }
+body.reading #reader {
+  display: grid;
+  grid-template: "page page" minmax(0, 1fr) "sequence practice" auto / minmax(0, 1fr) auto;
+  background: var(--tb-panel);
+}
+body.reading .reader-bar { display: contents; }
+body.reading .reader-bar #app-breadcrumb { display: none; }
+body.reading #frame { grid-area: page; height: 100%; }
+body.reading .reader-sequence {
+  grid-area: sequence;
+  gap: 3px;
+  padding: 3px 4px max(3px, env(safe-area-inset-bottom)) 6px;
+}
+body.reading .reader-sequence a, body.reading #reader-practice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 4px 7px;
+  font-size: 15px;
+}
+body.reading .reader-sequence a[hidden], body.reading #reader-practice[hidden] { display: none; }
+body.reading .reader-sequence span { font-size: 13px; white-space: nowrap; }
+body.reading #reader-practice {
+  grid-area: practice;
+  align-self: center;
+  margin: 3px 6px max(3px, env(safe-area-inset-bottom)) 0;
+  color: var(--accent);
+  background: var(--tb-panel);
+}
+body[data-material=java] .tb-standalone-crumb,
+body[data-material=it]:has(.lesson-head) :is(.tb-standalone-crumb, .course-tabs, .lesson-head > .back) { display: none; }
+body[data-material=java] main, body[data-material=it] .layout > main:has(.lesson-head) {
+  padding: 14px clamp(14px, 4vw, 22px) 36px;
+}
+body[data-material] :is(main > article, article.lesson) { min-width: 0; font-size: 18px; line-height: 1.65; }
+body[data-material] :is(.lesson-head .label, main > .eyebrow) { margin: 0 0 4px; }
+body[data-material] :is(main > article > h1, .lesson-head h1) {
+  font-size: clamp(26px, 7vw, 31px);
+  line-height: 1.15;
+  margin: 6px 0 9px;
+  overflow-wrap: break-word;
+}
+body[data-material] .learning-key { margin: 10px 0; padding: 10px 12px; }
+body[data-material] .learning-key p { font-size: 17px; line-height: 1.55; margin: 4px 0 0; }
+body[data-material] .lesson-head { margin: 0 0 12px; }
+body[data-material] .lesson-tools, body[data-material] .lesson-head .outline { margin: 5px 0; }
+body[data-material] .lesson-head .outline { padding: 0 12px; }
+body[data-material] :is(.outline > summary, #outline-toggle, .outline-row a, .outline li a, .page-links a) {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+body[data-material] .outline > summary { display: flex; justify-content: space-between; padding-block: 9px; list-style: none; }
+body[data-material] .outline > summary::after {
+  content: ""; width: .5em; height: .5em; border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor; transform: rotate(45deg); margin: 0 3px 4px 12px;
+}
+body[data-material] .outline[open] > summary::after { transform: rotate(225deg); margin-bottom: -3px; }
+body[data-material] .outline li { margin-block: 0; }
+body[data-material] .outline-row { align-items: center; }
+body[data-material] .outline-row .share-section { min-height: 44px; }
+body[data-material] :is(.codehilite, .sql-block, .lesson, .card) { min-width: 0; }
+body[data-material] :is(article pre, .section pre) { max-width: 100%; overflow-x: auto; }
+body[data-material] :is(article table, .section table) { display: block; max-width: 100%; overflow-x: auto; }
+body[data-material] :is(article th, article td, .section th, .section td) { padding: 7px 9px; }
+body[data-material] :is(article, .section) :is(h2, h3, [id]) { scroll-margin-block-start: calc(var(--tb-header-height) + 8px); }
+body.embedded-reader :is(article, .section) :is(h2, h3, [id]) { scroll-margin-block-start: 10px; }
+body[data-material=sql] .portal { height: calc(100dvh - var(--tb-header-height)); }
+body.embedded-reader[data-material=sql] .portal { height: 100dvh; }
+body[data-material=sql] .lecture-nav { padding: 4px 14px !important; overflow: auto; max-height: 50dvh; }
+body[data-material=sql] .sql-contents > summary, body[data-material=sql] .sql-contents .nav-btn { min-height: 44px; }
+body[data-material=sql] .sql-contents > div { padding: 4px; }
+body[data-material=sql] .lecture-panel .hero { padding: 14px 14px 8px !important; }
+body[data-material=sql] .lecture-panel .content { padding: 14px !important; }
+body[data-material=sql] .hero-desc { margin: 8px 0; font-size: 17px; line-height: 1.55; }
+body[data-material=sql] .hero .lesson-meta { margin: 8px 0 0; }

@@ -4,7 +4,7 @@ from pathlib import Path
 import os
 import re
 
-ASSET_VERSION = 38
+ASSET_VERSION = 39
 
 
 def add_site_icons(dist):
@@ -29,6 +29,9 @@ def add_site_icons(dist):
             f'<link rel="stylesheet" href="{prefix}dark.css?v={ASSET_VERSION}">\n'
             '<!-- /textbook-icons -->'
         )
+        if page == dist / "index.html" or page.parent.name in {"java", "it", "lectures"}:
+            mobile_css = f'<link rel="stylesheet" href="{prefix}mobile-reading.css?v={ASSET_VERSION}" media="screen and (max-width: 650px)">'
+            links = links.replace('<!-- /textbook-icons -->', mobile_css + '\n<!-- /textbook-icons -->')
         if page != dist / "index.html":
             links = links.replace('<!-- /textbook-icons -->', f'<script src="{prefix}reader-position.js?v={ASSET_VERSION}" defer></script>\n<!-- /textbook-icons -->')
         if page == dist / "neural-network" / "lab" / "index.html":

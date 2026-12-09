@@ -64,6 +64,13 @@
     if(course)document.body.dataset.course=course;
     const name={java:"Java",sql:"Базы данных и SQL",it:"Информационные технологии"}[course];
     const courseName=document.createElement("span");courseName.className="tb-course-name";courseName.textContent=name||"учебник";logo.title=name||"Все дисциплины";logo.replaceChildren(icon,courseName);
+    if (course === "it" || course === "sql") {
+      const shortName = document.createElement("abbr");
+      shortName.className = "tb-course-abbr";
+      shortName.title = name;
+      shortName.textContent = course === "it" ? "ИТ" : "SQL";
+      courseName.after(shortName);
+    }
     if(name){logo.href=new URL(course==="java"?"./#java":course==="sql"?"./#home":"it/",base).href;const small=document.createElement("small");small.textContent=" / учебник";logo.append(small);}else{logo.href=new URL("./#library",base).href;const span=document.createElement("span");span.textContent="./";logo.append(span);}
   }
   courseBrand();window.addEventListener("hashchange",courseBrand);

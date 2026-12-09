@@ -5,6 +5,7 @@ body.has-site-shell{padding-top:var(--tb-header-height);isolation:isolate}
 body::selection{background:#ebe8e1;color:#111}
 button,input,textarea,select{font-family:inherit}
 [hidden]{display:none!important}
+.tb-brand .tb-course-abbr{display:none}
 .tb-header,.tb-header *,.tb-scrim{box-sizing:border-box}
 .tb-header{position:fixed;inset:0 0 auto;z-index:100;height:var(--tb-header-height);display:flex;justify-content:space-between;align-items:center;gap:24px;padding:0 32px;background:#070707e6;backdrop-filter:blur(20px);border-bottom:1px solid #ffffff09;color:var(--tb-ink);font:500 14px/1.4 var(--tb-font)}
 .tb-header a{color:inherit;text-decoration:none;background:none;border-radius:0}

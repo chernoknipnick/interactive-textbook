@@ -42,4 +42,40 @@
  document.querySelectorAll(".hero-meta").forEach(meta=>{const d=document.createElement("details"),summary=document.createElement("summary");d.className="lesson-meta";summary.textContent="О занятии · инструменты и время";meta.before(d);d.append(summary,meta);});
  const notes=["База данных хранит связанные сведения в таблицах. Первичный ключ однозначно определяет строку, а NULL обозначает отсутствие значения.","Внешний ключ связывает строки разных таблиц. Тип связи определяет, скольким объектам с каждой стороны могут соответствовать связанные объекты.","Нормализация разделяет данные по смыслу, чтобы избежать дублирования и ошибок при добавлении, изменении и удалении строк.","SELECT описывает, какие данные получить: FROM задаёт источник, WHERE отбирает строки, а группировка и агрегатные функции обобщают результат.","Транзакции объединяют изменения в целое; индексы помогают находить данные; права доступа ограничивают действия пользователей."];
  document.querySelectorAll(".lecture-panel").forEach((panel,i)=>{const hero=panel.querySelector(".hero");if(hero&&notes[i]){const h=hero.querySelector("[data-page-heading]");if(h)h.after(keyBox(notes[i]));}});}
+ // On a phone the title and its outline belong together, ahead of the long introduction.
+ const phone=matchMedia("(max-width: 650px)");
+ const title=java ? document.querySelector("main>article>h1") : document.querySelector(".lesson-head h1");
+ const outline=java ? document.getElementById("outline") : document.querySelector("details.outline");
+ if(title && outline) {
+   const controls=java ? [document.getElementById("outline-toggle")?.closest(".tools"),outline].filter(Boolean) : [outline];
+   const anchors=controls.map(control=>{
+     const anchor=document.createComment("outline position");
+     control.before(anchor);
+     return anchor;
+   });
+   function placeOutline() {
+     if(phone.matches) title.after(...controls);
+     else controls.forEach((control,i)=>anchors[i].after(control));
+   }
+   placeOutline();
+   phone.addEventListener("change",placeOutline);
+   outline.addEventListener("click",event=>{
+     const link=event.target.closest('a[href^="#"]');
+     if(!phone.matches || !link || event.ctrlKey || event.metaKey || event.shiftKey) return;
+     const section=document.getElementById(decodeURIComponent(link.hash.slice(1)));
+     if(!section) return;
+     if(java) {outline.hidden=true;document.getElementById("outline-toggle")?.setAttribute("aria-expanded","false");}
+     else outline.open=false;
+     section.tabIndex=-1;
+     section.focus({preventScroll:true});
+   });
+ }
+ if(sql) document.querySelectorAll(".lecture-nav").forEach(nav=>nav.addEventListener("click",event=>{
+   if(!phone.matches || !event.target.closest(".nav-btn")) return;
+   const panel=document.querySelector(".lecture-panel.active"),section=panel?.querySelector(".section.active");
+   if(!section) return;
+   const heading=section.querySelector("h2,h3,.s-title") || section;
+   heading.tabIndex=-1;heading.focus({preventScroll:true});
+   panel.scrollTo({top:panel.scrollTop+section.getBoundingClientRect().top-panel.getBoundingClientRect().top,behavior:"instant"});
+ }));
 })();
