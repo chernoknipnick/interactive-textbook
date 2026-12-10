@@ -2,7 +2,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.75 "Textbook Sans",Arial,sans-serif}
 a{color:var(--accent);text-underline-offset:4px}
-a:hover{color:#fff}
+a:hover{text-decoration-thickness:2px}
 p,ol,ul{margin:.85rem 0 1.1rem}
 h1,h2,h3{line-height:1.15;letter-spacing:-.04em}
 h1{font-size:clamp(35px,4.6vw,64px);font-weight:650;margin:12px 0 22px}
@@ -18,7 +18,7 @@ aside a{color:var(--rail-text);text-decoration:none}
 .section-menu{display:grid;gap:4px}
 .section-link{display:block;padding:9px 11px;font-size:15px;line-height:1.4;border-radius:6px}
 .section-link small{display:block;margin-bottom:5px;font:12px/1.4 monospace;letter-spacing:1px;color:#898d7d}
-.section-link:hover,.section-link[aria-current],.lecture-menu a:hover,.lecture-menu a[aria-current]{background:#ffffff0b;color:#f3f2e8}
+.section-link:is(:hover,:focus-visible),.section-link[aria-current],.lecture-menu a:is(:hover,:focus-visible),.lecture-menu a[aria-current]{background:var(--accent-soft,var(--surface));color:var(--ink)}
 .section-link[aria-current]{box-shadow:inset 2px 0 #d8d9c8}
 .supplement{border-top:1px solid var(--line);padding-top:15px;margin-top:10px}
 .lecture-menu{margin-top:28px}
@@ -45,7 +45,7 @@ aside a{color:var(--rail-text);text-decoration:none}
 .topic ol{list-style:none;margin:24px 0 0;padding:0}
 .topic li{margin:0;border-top:1px solid #ffffff1a}
 .topic li a{display:grid;grid-template-columns:28px 1fr auto;gap:12px;padding:15px 4px;align-items:center;text-decoration:none;color:#cccdbf;font-size:17px}
-.topic li a:hover{background:#ffffff04;color:white}
+.topic li a:is(:hover,:focus-visible){background:var(--accent-soft,var(--surface));color:var(--ink)}
 .number,.arrow{font:14px/1.3 monospace;color:#8d927e}
 .global{--term-ink:#adcaff;--term-bg:#192738}
 .base{--term-ink:#a4e0c5;--term-bg:#172d24}

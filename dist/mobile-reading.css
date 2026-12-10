@@ -23,13 +23,21 @@ body.reading .reader-sequence a, body.reading #reader-practice {
   font-size: 15px;
 }
 body.reading .reader-sequence a[hidden], body.reading #reader-practice[hidden] { display: none; }
-body.reading .reader-sequence span { font-size: 13px; white-space: nowrap; }
+body.reading #material-position { font-size: 13px; white-space: nowrap; }
+body.reading .reader-sequence a { gap: .25em; }
 body.reading #reader-practice {
   grid-area: practice;
   align-self: center;
   margin: 3px 6px max(3px, env(safe-area-inset-bottom)) 0;
   color: var(--accent);
   background: var(--tb-panel);
+}
+@media (max-width: 430px) {
+  body.reading #reader:has(#reader-practice:not([hidden])) { grid-template-columns: max-content minmax(0, 1fr); }
+  body.reading #reader:has(#reader-practice:not([hidden])) .reader-sequence { padding-inline: 2px; gap: 1px; }
+  body.reading #reader:has(#reader-practice:not([hidden])) .reader-sequence a { min-width: 44px; padding-inline: 5px; }
+  body.reading #reader:has(#reader-practice:not([hidden])) .reader-sequence a span { display: none; }
+  body.reading #reader-practice { justify-self: end; max-width: 100%; padding-inline: 3px; margin-right: 2px; font-size: 14px; white-space: normal; text-align: center; }
 }
 body[data-material=java] .tb-standalone-crumb,
 body[data-material=it]:has(.lesson-head) :is(.tb-standalone-crumb, .course-tabs, .lesson-head > .back) { display: none; }

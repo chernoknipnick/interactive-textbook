@@ -109,7 +109,7 @@ for (const work of javaWorks) {
   for (const id of ["java-work-cards", "all-java-work-cards"]) {
     document.getElementById(id).append(topicCard(
       href, work.number + " / JAVA", work.title,
-      "Задание, варианты и ссылки на теорию.", "Перейти к работе →"
+      "Задание, варианты и ссылки на теорию.", "Открыть задание"
     ));
   }
 }
@@ -268,9 +268,12 @@ function route() {
     document.getElementById("external").href = url;
     document.getElementById("reader-name").textContent = frame.title;
     const practiceLink=document.getElementById("reader-practice");
+    practiceLink.textContent = java ? "К практическим работам" : "Открыть песочницу";
     practiceLink.href=java?"#java-practice":"#practice";
-    practiceLink.hidden=key==="practice"||Boolean(topic?.work);
-    document.getElementById("reader-back").href = topic?.work ? "#java-practice" : java ? "#java" : "#home";
+    practiceLink.hidden = key === "practice";
+    const backLink = document.getElementById("reader-back");
+    backLink.textContent = topic?.work ? "К практическим работам" : "← Все темы";
+    backLink.href = topic?.work ? "#java-practice" : java ? "#java" : "#home";
   }
   const pageHeadings=[...document.querySelectorAll('[data-page-heading]')];
   const visibleHeading=pageHeadings.find(h=>!h.closest('section[hidden]'));
@@ -291,9 +294,9 @@ function route() {
   if (reader) {
     const sequence = java ? (javaByKey[key]?.work ? javaWorks.map(w=>"java-work-"+w.id) : javaTopics.map(t=>"java-"+t.id)) : key === "practice" ? ["practice"] : ["setup",...sqlTopics.map(t=>t.id)];
     const pos = sequence.indexOf(key);
-    for (const [id,offset,label] of [["previous-material",-1,"← Назад"],["next-material",1,"Следующая →"]]) {
+    for (const [id,offset] of [["previous-material",-1],["next-material",1]]) {
       const link = document.getElementById(id), target = sequence[pos+offset];
-      link.hidden = !target; if(target){link.href="#"+target;link.textContent=label;link.title=javaByKey[target]?.title||titles[target];}
+      link.hidden = !target; if(target){link.href="#"+target;link.title=javaByKey[target]?.title||titles[target];}
     }
     document.getElementById("material-position").textContent = (pos+1)+" из "+sequence.length;
     try {localStorage.setItem("textbook-last-material",JSON.stringify({href:"#"+key,title:frame.title,course:java?"Java":"SQL"}));} catch {}

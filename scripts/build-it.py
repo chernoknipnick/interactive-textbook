@@ -233,12 +233,12 @@ def build_lecture(title, body, outline, *, number=None, topic=None):
         body = figure + body
     lab = next((row for row in PRACTICE[2:] if row[4] == number), None)
     if lab:
-        body += f'<p><a href="practice-{lab[0][2:]}.html">Открыть {lab[0]} для 09.02.07.39 →</a></p>'
+        body += f'<p>{lab[0]} · группа 09.02.07.39 · <a href="practice-{lab[0][2:]}.html">Открыть задание</a></p>'
     if number:
         label = "Темы 01–02" if number == "10" else f"Тема {topic}"
         meta = f"Блок {1 if number <= '12' else 2} · {label} · Лекция {number}"
         previous = f'<a href="{lecture_href(f"{int(number) - 1:02d}")}">← Лекция {int(number) - 1:02d}</a>' if number != "01" else '<a href="./">← Содержание курса</a>'
-        following = f'<a href="{lecture_href(f"{int(number) + 1:02d}")}">Лекция {int(number) + 1:02d} →</a>' if number != "24" else '<a href="./#practice">К практическим работам →</a>'
+        following = f'<a href="{lecture_href(f"{int(number) + 1:02d}")}">Лекция {int(number) + 1:02d} →</a>' if number != "24" else '<a href="./#practice">К практическим работам</a>'
     else:
         meta = "Блок 1 · Дополнительный материал"
         previous = '<a href="./#extra">← Дополнительные материалы</a>'
@@ -257,7 +257,7 @@ def build_practice():
     title = PRACTICE[1][1]
     body, outline = render_markdown((SOURCE / "practice-02.md").read_text(encoding="utf-8"))
     main = article_content(title, body, outline, "3-й семестр · Сдаёт 09.02.07.39 · ПР02")
-    main += '<nav class="page-links" aria-label="Навигация практикума"><a href="./#practice">← К списку работ</a></nav>'
+    main += '<nav class="page-links" aria-label="Навигация практикума"><a href="./#practice">К практическим работам</a></nav>'
     (OUTPUT / "practice-02.html").write_text(layout(f"ПР02. {title}", main, topic="02"), encoding="utf-8")
 
 
@@ -268,7 +268,7 @@ for code, title, hours, _, lecture in PRACTICE[2:]:
     name = f"practice-{code[2:]}"
     body, outline = render_markdown((SOURCE / f"{name}.md").read_text(encoding="utf-8"))
     main = article_content(title, body, outline, f"3-й семестр · Сдаёт 09.02.07.39 · {code}")
-    main += f'<nav class="page-links"><a href="./#practice">Все работы</a><a href="{lecture_href(lecture)}">Лекция {lecture}</a></nav>'
+    main += f'<nav class="page-links"><a href="./#practice">К практическим работам</a><a href="{lecture_href(lecture)}">Лекция {lecture}</a></nav>'
     (OUTPUT / f"{name}.html").write_text(layout(f"{code}. {title}", main, topic="03"), encoding="utf-8")
 title = "Дифзачёт · Вопросы по блоку 1"
 body, outline = render_markdown((SOURCE / "credit.md").read_text(encoding="utf-8"))

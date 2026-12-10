@@ -62,7 +62,13 @@
   function courseBrand(){
     const course=document.body.dataset.course || (location.pathname.includes("/it/")?"it":"");
     if(course)document.body.dataset.course=course;
-    const name={java:"Java",sql:"Базы данных и SQL",it:"Информационные технологии"}[course];
+    const courseInfo = {
+      java: ["Java", "./#java"],
+      sql: ["Базы данных и SQL", "./#home"],
+      it: ["Информационные технологии", "it/"],
+      neural: ["Нейросети", "neural-network/"]
+    }[course];
+    const name = courseInfo?.[0];
     const courseName=document.createElement("span");courseName.className="tb-course-name";courseName.textContent=name||"учебник";logo.title=name||"Все дисциплины";logo.replaceChildren(icon,courseName);
     if (course === "it" || course === "sql") {
       const shortName = document.createElement("abbr");
@@ -71,7 +77,7 @@
       shortName.textContent = course === "it" ? "ИТ" : "SQL";
       courseName.after(shortName);
     }
-    if(name){logo.href=new URL(course==="java"?"./#java":course==="sql"?"./#home":"it/",base).href;const small=document.createElement("small");small.textContent=" / учебник";logo.append(small);}else{logo.href=new URL("./#library",base).href;const span=document.createElement("span");span.textContent="./";logo.append(span);}
+    if(name){logo.href=new URL(courseInfo[1],base).href;const small=document.createElement("small");small.textContent=" / учебник";logo.append(small);}else{logo.href=new URL("./#library",base).href;const span=document.createElement("span");span.textContent="./";logo.append(span);}
   }
   courseBrand();window.addEventListener("hashchange",courseBrand);
   const themeToggle=document.createElement("details");window.textbookTheme.bind(themeToggle);
@@ -153,7 +159,15 @@
       const tabs=document.createElement("nav");tabs.className="course-tabs";tabs.setAttribute("aria-label","Материалы дисциплины");
       for(const [label,path] of [["Лекции","it/#topic-01"],["Практика","it/#practice"]]){const a=document.createElement("a");a.textContent=label;a.href=new URL(path,base).href;if((location.pathname.includes("practice") || location.hash==="#practice") === (label==="Практика")) a.setAttribute("aria-current","page");tabs.append(a);}
       main.prepend(tabs);
-    }else{const current=document.createElement("span");current.textContent=location.pathname.includes("/account/")?"Личный кабинет":title;crumb.append(current);}
+    } else {
+      if (document.body.dataset.course === "neural" && location.pathname.endsWith("/reference.html")) {
+        addLink("Нейросети", "neural-network/");
+        sep();
+      }
+      const current = document.createElement("span");
+      current.textContent = location.pathname.includes("/account/") ? "Личный кабинет" : title;
+      crumb.append(current);
+    }
     main.prepend(crumb);
   }
   let updatesReady;

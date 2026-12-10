@@ -6,18 +6,29 @@
   <title>Нейросети · Интерактивный учебник</title>
   <link rel="stylesheet" href="neural-network.css">
 </head>
-<body>
+<body data-course="neural">
   <main class="neural-module">
-    <p class="eyebrow">ИНТЕРАКТИВНЫЙ ПРАКТИКУМ</p>
     <h1>Нейросети</h1>
-    <p>Создай модель для распознавания цифр. Проверь её ответы, обучи на примерах и сравни результаты на 60 контрольных рисунках.</p>
-    <nav class="course-tabs" aria-label="Материалы по нейросетям">
-      <a aria-current="page" href="./">Практикум</a>
-      <a href="reference.html#terms">Словарь</a>
-      <a href="reference.html#questions">Вопросы и ответы</a>
-    </nav>
-    <p><a class="neural-open" href="lab/">Открыть практикум на весь экран ↗</a></p>
-    <iframe class="neural-frame" src="lab/" title="Тренажёр по созданию нейросети" loading="lazy"></iframe>
+    <p class="neural-lead">Разберись, как модель учится на примерах и почему иногда ошибается.</p>
+    <section class="neural-experiment" aria-labelledby="experiment-title">
+      <div>
+        <p class="neural-meta">Практикум · 20 минут</p>
+        <h2 id="experiment-title">Распознавание цифр</h2>
+        <p>Нарисуй цифру, обучи модель и сравни, сколько из 60 контрольных рисунков она узнаёт до и после обучения.</p>
+        <a class="neural-open" href="lab/">Открыть тренажёр <span aria-hidden="true">→</span></a>
+      </div>
+      <figure>
+        <img src="digit-3.png" width="144" height="144" alt="Цифра три из закрашенных клеток">
+        <figcaption>Вход модели · 8 × 8</figcaption>
+      </figure>
+    </section>
+    <section class="neural-resources" aria-labelledby="resources-title">
+      <h2 id="resources-title">Материалы</h2>
+      <div class="neural-links">
+        <a href="reference.html#terms"><strong>Словарь <span aria-hidden="true">→</span></strong><span>Пиксель, вес, слой и другие термины из тренажёра.</span></a>
+        <a href="reference.html#questions"><strong>Вопросы и ответы <span aria-hidden="true">→</span></strong><span>Почему модель ошибается и как оценить результат обучения.</span></a>
+      </div>
+    </section>
   </main>
 </body>
 </html>

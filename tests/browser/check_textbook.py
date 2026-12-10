@@ -1,5 +1,6 @@
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import re
 from threading import Thread
 from unittest import TestCase, main
 from urllib.parse import urlsplit
@@ -36,6 +37,57 @@ class TextbookChecks(TestCase):
     def setUp(self):
         self.page = self.browser.new_page(reduced_motion="reduce")
         self.addCleanup(self.page.close)
+
+    def test_hover_contrast_on_navigation_and_it_topic(self):
+        def luminance(rgb):
+            channels = [int(value) / 255 for value in re.fullmatch(
+                r"rgb\((\d+), (\d+), (\d+)\)", rgb
+            ).groups()]
+            linear = [v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4 for v in channels]
+            return sum(value * weight for value, weight in zip(linear, (.2126, .7152, .0722)))
+
+        self.page.set_viewport_size({"width": 1440, "height": 900})
+        for theme in ("light", "dark"):
+            self.page.emulate_media(color_scheme=theme)
+            self.page.goto(self.base + "it/")
+            for selector in ('.tb-global-nav a[href$="#all-practice"]', '.topic li a[href="lecture-01.html"]'):
+                with self.subTest(theme=theme, selector=selector):
+                    link = self.page.locator(selector).first
+                    link.hover()
+                    colors = link.evaluate("""link => {
+                        const style = getComputedStyle(link);
+                        return [style.color, style.backgroundColor];
+                    }""")
+                    low, high = sorted(map(luminance, colors))
+                    self.assertGreaterEqual((high + .05) / (low + .05), 4.5, colors)
+
+    def test_neural_lab_opens_and_returns_within_same_tab(self):
+        self.page.set_viewport_size({"width": 1440, "height": 900})
+        self.page.goto(self.base)
+        self.page.locator('.tb-global-nav a[href$="/neural-network/"]').click()
+        expect(self.page.get_by_role("heading", level=1)).to_have_text("Нейросети")
+        expect(self.page.locator("iframe")).to_have_count(0)
+        self.page.get_by_role("link", name="Открыть тренажёр").press("Enter")
+        expect(self.page).to_have_url(self.base + "neural-network/lab/")
+        self.assertEqual(len(self.page.context.pages), 1)
+        self.page.get_by_role("button", name="Создать сеть").click()
+        self.page.get_by_role("button", name="Теперь проверим её").click()
+        expect(self.page.locator("#experience")).to_be_visible()
+        self.page.locator(".lab-back").click()
+        expect(self.page.get_by_role("heading", level=1)).to_have_text("Нейросети")
+        self.page.get_by_role("link", name=re.compile("Вопросы и ответы")).click()
+        expect(self.page).to_have_url(self.base + "neural-network/reference.html#questions")
+
+    def test_java_and_it_use_the_same_task_and_return_labels(self):
+        for href, return_url in (("#java-work-lab01", "#java-practice"), ("it/practice-02.html", "it/#practice")):
+            with self.subTest(href=href):
+                self.page.goto(self.base + "#all-practice")
+                card = self.page.locator(f'a.work-row[href="{href}"]:visible')
+                expect(card.locator(".card-bottom")).to_have_text("Открыть задание")
+                card.click()
+                expect(self.page).to_have_url(self.base + href)
+                self.page.get_by_role("link", name="К практическим работам", exact=True).click()
+                expect(self.page).to_have_url(self.base + return_url)
 
     def test_system_theme_updates_reader_and_manual_choice_survives_reload(self):
         self.page.emulate_media(color_scheme="dark")
