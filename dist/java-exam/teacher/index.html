@@ -17,16 +17,71 @@
   </div>
   <nav id="controls" hidden aria-label="Экзамен">
     <a class="to-account" href="../../account/#overview">← В кабинет</a>
-    <button id="deskTab" aria-pressed="true" aria-controls="desk">Группа <span id="navAlerts" hidden></span></button>
+    <button id="deskTab" aria-pressed="true" aria-controls="desk">Расписание <span id="navAlerts" hidden></span></button>
     <button id="journalTab" aria-pressed="false" aria-controls="journal">Сданные работы</button>
     <button id="exit">Выйти</button>
   </nav>
 </header><p id="queueStatus" role="status"></p>
 
 <div id="desk" hidden>
+  <div id="deskError" role="alert"></div>
+  <div id="feedback" role="status"></div>
+  <div id="scheduleHome" hidden>
+    <div class="page-heading">
+      <div><h1 tabindex="-1" id="homeTitle">Расписание экзаменов</h1>
+      <p>Java · Время по Москве <span id="scheduleCount"></span></p></div>
+      <button id="newExam">Создать экзамен</button>
+    </div>
+    <div id="scheduleList"></div>
+    <button class="secondary" id="allStudents">Все студенты и группы</button>
+  </div>
+  <div class="flow" id="examFlow" hidden>
+    <button class="secondary" id="backSchedules">← К расписанию</button>
+    <ol id="examSteps" aria-label="Этапы экзамена">
+      <li><b>1</b>Группа и время</li><li><b>2</b>Допуск</li><li><b>3</b>Экзамен</li>
+    </ol>
+  </div>
+  <div id="scheduleBox" hidden>
+    <h1 id="scheduleTitle" tabindex="-1">Новый экзамен по Java</h1>
+    <form id="scheduleForm" autocomplete="off">
+      <fieldset id="scheduleGroups" class="setup-card">
+        <legend>Учебная группа</legend>
+        <div id="groupOptions"></div>
+        <label id="customGroup" hidden>Название другой группы
+          <input id="scheduleGroup" disabled placeholder="Введите название группы" maxlength="40" autocomplete="off">
+        </label>
+      </fieldset>
+      <fieldset id="calendar" class="setup-card">
+        <legend>Дата экзамена</legend>
+        <div class="month-nav">
+          <button type="button" class="secondary" id="prevMonth" aria-label="Предыдущий месяц">‹</button>
+          <strong id="monthName" aria-live="polite"></strong>
+          <button type="button" class="secondary" id="nextMonth" aria-label="Следующий месяц">›</button>
+        </div>
+        <div class="week" aria-hidden="true"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
+        <div id="calendarDays" role="group" aria-labelledby="monthName"></div>
+      </fieldset>
+      <div class="setup-card timing">
+        <label for="scheduleClock">Начало по Москве</label>
+        <div class="time-pair">
+          <input id="scheduleClock" type="text" inputmode="numeric" placeholder="ЧЧ:ММ" maxlength="5" aria-describedby="clockHint" required>
+          <span aria-hidden="true">→</span>
+          <div>Выдача до <output id="scheduleEnd" for="scheduleClock">—</output></div>
+        </div>
+        <p id="clockHint">Введите время, например 10:35. На получение билета есть 90 минут.</p>
+        <div class="setup-result" aria-live="polite">
+          <strong id="scheduleSummary">Выберите группу и дату</strong>
+          <span id="scheduleNext">После сохранения откроется список допуска.</span>
+        </div>
+        <div id="scheduleError" role="alert"></div>
+        <button id="scheduleSave">Создать экзамен</button>
+      </div>
+    </form>
+  </div>
+  <div id="liveDesk" hidden>
   <div class="room">
     <div>
-      <h1>Экзамен по Java</h1>
+      <h1 id="groupHeading" tabindex="-1">Экзамен по Java</h1>
       <p id="phase" role="status">Получаем состояние экзамена…</p>
     </div>
     <label id="launchGroup" hidden>Группа в пульте</label>
@@ -36,25 +91,7 @@
     </button>
     <button id="finish" class="danger" hidden>Завершить для группы</button>
   </div>
-  <p class="rules" id="startRules">Выберите группу из расписания, проверьте допуск и в назначенное время начните экзамен.</p>
-  <details id="scheduleBox">
-    <summary>Создать экзамен · расписание групп <span id="scheduleCount"></span></summary>
-    <form id="scheduleForm">
-      <fieldset id="scheduleGroups">
-        <legend>Группа для экзамена</legend>
-        <div id="groupOptions"></div>
-        <label id="customGroup" hidden>Название другой группы
-          <input id="scheduleGroup" disabled placeholder="Введите название группы" maxlength="40" autocomplete="off">
-        </label>
-      </fieldset>
-      <label>Начало · МСК<input id="scheduleStart" type="datetime-local" required max="9999-12-30T23:59"></label>
-      <div class="schedule-time">Выдача до <output id="scheduleEnd" for="scheduleStart">+90 мин</output></div>
-      <button id="scheduleSave">Создать экзамен</button>
-    </form>
-    <div id="scheduleError" role="alert"></div>
-    <p>После создания отметьте, кому можно получить билет. В назначенное время нажмите «Начать экзамен». На выдачу есть 90 минут. На решение у каждого свои 90 минут с момента получения билета, две замены по −5 минут.</p>
-    <div id="scheduleList"></div>
-  </details>
+  <p class="rules" id="startRules">Выберите группу в пульте, чтобы перейти к допуску и запуску экзамена.</p>
   <div id="admissionBox" hidden>
     <button id="admissionToggle" aria-expanded="false" aria-controls="admissionBody">
       <span id="admissionTitle"></span>
@@ -72,6 +109,8 @@
       <div id="admissionList" role="group" aria-labelledby="admissionTitle"></div>
     </div>
   </div>
+  <button class="secondary" id="toggleRoster" aria-controls="rosterPanel" aria-expanded="false" hidden>Показать список студентов</button>
+  <div id="rosterPanel">
   <div class="tools">
   <div class="counts" role="group" aria-label="Фильтр по состоянию">
     <button data-filter="all" aria-pressed="true">В группе<b>0</b></button>
@@ -95,8 +134,6 @@
       </select>
       <span id="sync">Подключение…</span>
     </div>
-    <div id="deskError" role="alert"></div>
-    <div id="feedback" role="status"></div>
   </div>
   <div id="cards" role="group" aria-label="Обзор группы" hidden></div>
   <section class="list" id="tableView" aria-label="Список группы">
@@ -107,10 +144,12 @@
   </section>
   <p id="empty" hidden></p>
   <details class="guide"><summary>Как читать сигналы и добавить время</summary>
-    <p>Нажмите на группу рядом с логином, чтобы исправить её или подтвердить допуск. Запуск и завершение действуют только на выбранную группу. Чтобы продлить время, нажмите на карточку студента или «+ Время» в таблице. Для сданной работы откроются ответы.</p>
+    <p>Нажмите на группу рядом с именем, чтобы перевести студента. Допуск отметьте отдельно в новой группе. Запуск и завершение действуют только на выбранную группу. Чтобы продлить время, нажмите на карточку студента или «+ Время» в таблице. Для сданной работы откроются ответы.</p>
     <p>Сигналы появляются, когда нет сообщений со страницы 20 секунд, вкладка скрыта, замечено не менее трёх скрытий или за пять минут до конца остались пустые поля. Возможны сбой сети, свёрнутое окно или блокировка устройства. Эти наблюдения не доказывают списывание и не меняют баллы.</p>
     <p>После сдачи проверьте неполные ответы и спорные результаты автоматической проверки. Сохраните оценку в журнале, чтобы снять сигнал по работе. «Ответы» показывает число заполненных полей из трёх.</p>
   </details>
+  </div>
+  </div>
 </div>
 <dialog id="groupDialog" aria-labelledby="groupTitle">
   <form id="groupForm">

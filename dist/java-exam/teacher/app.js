@@ -209,21 +209,88 @@ function showGroupOptions(groups){
   if(previous!==undefined)previewSchedule();
   if(focused)(selectedGroup()||$("groupOptions").querySelector("input")).focus({preventScroll:true});
 }
+let selectedDate="", monthStart=0;
+const dayMs=86400000;
+const dayId=ms=>new Date(ms).toISOString().slice(0,10);
+const todayMSK=()=>inputTime(serverTime()).slice(0,10);
+const dateLabel=(iso,options)=>new Date(iso+"T00:00:00Z").toLocaleDateString("ru-RU",{...options,timeZone:"UTC"});
+const longDate=iso=>dateLabel(iso,{day:"numeric",month:"long",year:"numeric"});
+function renderCalendar(month,focus=""){
+  const today=todayMSK();
+  const first=new Date(month+"-01T00:00:00Z");
+  monthStart=first.getTime();
+  const next=Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,1);
+  $("monthName").textContent=first.toLocaleDateString("ru-RU",{month:"long",year:"numeric",timeZone:"UTC"}).replace(/ г\.$/,"");
+  $("prevMonth").disabled=month<=today.slice(0,7);
+  $("nextMonth").disabled=month>="9999-12";
+  const list=$("calendarDays");
+  list.replaceChildren();
+  for(let t=monthStart;t<next;t+=dayMs){
+    const value=dayId(t);
+    const day=node("button",new Date(t).getUTCDate().toString());
+    day.type="button";
+    day.dataset.date=value;
+    day.disabled=value<today||value>"9999-12-30";
+    day.setAttribute("aria-label",longDate(value));
+    day.setAttribute("aria-pressed",String(value===selectedDate));
+    day.tabIndex=-1;
+    if(value===today)day.setAttribute("aria-current","date");
+    if(t===monthStart)day.style.gridColumnStart=String(first.getUTCDay()||7);
+    list.append(day);
+  }
+  const cursor=[...list.children].find(d=>!d.disabled && d.dataset.date===(focus||selectedDate))||
+    list.querySelector("button:enabled");
+  if(cursor){cursor.tabIndex=0;if(focus)cursor.focus({preventScroll:true});}
+}
+function moveMonth(delta){
+  const next=new Date(monthStart);
+  next.setUTCMonth(next.getUTCMonth()+delta);
+  renderCalendar(dayId(next).slice(0,7));
+}
+$("prevMonth").onclick=()=>moveMonth(-1);
+$("nextMonth").onclick=()=>moveMonth(1);
+$("calendarDays").onkeydown=e=>{
+  const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];
+  if(!delta)return;
+  e.preventDefault();
+  const next=dayId(Date.parse(e.target.dataset.date)+dayMs*delta);
+  if(next>=todayMSK() && next<="9999-12-30")renderCalendar(next.slice(0,7),next);
+};
+$("calendarDays").onclick=e=>{
+  if(!e.target.dataset.date || e.target.disabled)return;
+  selectedDate=e.target.dataset.date;
+  for(const d of $("calendarDays").children){
+    d.setAttribute("aria-pressed",String(d===e.target));
+    d.tabIndex=d===e.target?0:-1;
+  }
+  previewSchedule();
+};
+function setScheduleDate(startsAt){
+  const value=startsAt==null?"":inputTime(startsAt);
+  selectedDate=value.slice(0,10);
+  $("scheduleClock").value=value.slice(11);
+  renderCalendar((selectedDate||todayMSK()).slice(0,7));
+}
 function chooseScheduleGroup(group){
   const options=Array.from($("groupOptions").querySelectorAll("input"));
   const option=options.find(r=>r.value===group)||options.find(r=>!r.value);
   option.checked=true;
   if(!option.value)$("scheduleGroup").value=group;
   const slot=slotFor(group);
-  if(slot)$("scheduleStart").value=inputTime(slot.startsAt);
+  if(slot)setScheduleDate(slot.startsAt);
   previewSchedule();
 }
 $("groupOptions").onchange=event=>{
   if(event.target.value)chooseScheduleGroup(event.target.value);
   else previewSchedule();
 };
+function clockValue(){
+  const m=/^(\d{1,2}):?(\d{2})$/.exec($("scheduleClock").value.trim());
+  return m && Number(m[1])<24 && Number(m[2])<60 ? m[1].padStart(2,"0")+":"+m[2]:"";
+}
 function scheduleTimes(){
-  const startsAt=Date.parse($("scheduleStart").value+"+03:00");
+  const clock=clockValue();
+  const startsAt=selectedDate && clock?Date.parse(selectedDate+"T"+clock+":00+03:00"):NaN;
   return {startsAt,endsAt:startsAt+issueWindowMs};
 }
 function syncScheduleControls(refreshMessage=true){
@@ -231,6 +298,7 @@ function syncScheduleControls(refreshMessage=true){
   const full=!slot && snapshot?.schedules?.length>=5;
   $("scheduleSave").disabled=busy||!connected||$("scheduleBox").hidden||slot?.openedAt!=null||full;
   if(!refreshMessage)return;
+  $("scheduleTitle").textContent=slot?"Изменить время экзамена":"Новый экзамен по Java";
   $("scheduleSave").textContent=slot?"Сохранить время":"Создать экзамен";
   $("scheduleError").textContent=slot?.openedAt!=null?"Для этой группы экзамен уже начат или завершён. Выберите другую группу.":
     full?"В расписании уже пять групп. Выберите существующую группу для изменения.":"";
@@ -242,52 +310,66 @@ function previewSchedule(){
   const {startsAt,endsAt}=scheduleTimes();
   const valid=Number.isFinite(startsAt) && endsAt<253402300800000;
   const nextDay=valid && inputTime(startsAt).slice(0,10)!==inputTime(endsAt).slice(0,10);
-  $("scheduleEnd").textContent=valid ? inputTime(endsAt).slice(11,16)+(nextDay?" (+1 день)":"") : "+90 мин";
+  $("scheduleEnd").textContent=valid ? inputTime(endsAt).slice(11,16)+(nextDay?" (+1 день)":"") : "—";
+  const group=scheduleGroup();
+  $("scheduleSummary").textContent=[group,selectedDate&&longDate(selectedDate),clockValue()].filter(Boolean).join(" · ")||"Выберите группу и дату";
+  $("scheduleNext").textContent=!group?"Сначала выберите учебную группу.":!selectedDate?"Выберите день в календаре.":
+    !clockValue()?"Укажите время начала в формате ЧЧ:ММ.":"После сохранения откроется список допуска.";
   syncScheduleControls();
 }
-$("scheduleStart").oninput=$("scheduleGroup").oninput=previewSchedule;
+$("scheduleClock").oninput=$("scheduleGroup").oninput=previewSchedule;
+$("scheduleClock").onblur=()=>{
+  const value=clockValue();
+  if(value)$("scheduleClock").value=value;
+  else if($("scheduleClock").value)$("scheduleError").textContent="Укажите часы от 00 до 23 и минуты от 00 до 59.";
+};
 let scheduleKey="",slotKey="";
 function renderSchedules(){
   const slots=snapshot.schedules||[];
-  $("scheduleBox").hidden=!slots.length && snapshot.openedAt!=null;
   const next=JSON.stringify(slots.map(s=>[s.group,s.startsAt,s.endsAt,s.openedAt]));
   syncScheduleControls(next!==slotKey);
   slotKey=next;
-  $("scheduleGroups").disabled=$("scheduleStart").disabled=busy;
-  const key=JSON.stringify([slots,slots.map(s=>serverTime()>=s.endsAt),busy,connected]);
+  $("scheduleGroups").disabled=$("scheduleClock").disabled=$("calendar").disabled=busy;
+  $("newExam").disabled=busy||slots.length>=5;
+  $("backSchedules").disabled=busy;
+  const groups=slots.map(s=>snapshot.students.filter(r=>examGroup(r)===s.group));
+  const stats=groups.map(rows=>[rows.filter(r=>r.approved||r.id!=null).length,rows.length,rows.filter(r=>r.finished!=null).length]);
+  const key=JSON.stringify([slots,slots.map(s=>serverTime()>=s.endsAt),stats,busy,connected]);
   if(scheduleKey===key)return;
   scheduleKey=key;
-  $("scheduleCount").textContent=slots.length+" из 5";
-  $("scheduleList").replaceChildren();
-  for(const s of slots){
+  $("scheduleCount").textContent=slots.length>=5?"Все 5 мест заняты. Можно изменить время существующего экзамена.":"";
+  const list=$("scheduleList");
+  list.replaceChildren();
+  if(!slots.length)list.append(node("p","В расписании пока нет экзаменов. Создайте первый, чтобы выбрать группу и время."));
+  for(const [index,s] of slots.entries()){
+    const [approved,total,submitted]=stats[index];
+    const ended=s.closedAt!=null,expired=serverTime()>=s.endsAt;
     const row=node("div","");
-    const group=node("strong",s.group);
-    const phase=s.closedAt!=null?"Завершён":serverTime()>=s.endsAt?"Выдача закрыта":s.openedAt!=null?"Идёт экзамен":"Ожидает запуска";
-    row.append(group,node("span",slotWindow(s)),node("span",phase));
+    row.className="session-row";
+    const name=node("div","");
+    const phase=ended?"Завершён":expired?"Выдача закрыта":s.openedAt!=null?"Идёт экзамен":"Ожидает запуска";
+    name.append(node("strong",s.group),node("small",ended?"Сдали "+submitted+" из "+total:total?"Допущено "+approved+" из "+total:"Пока нет студентов"));
+    const date=node("div",""),from=inputTime(s.startsAt),to=inputTime(s.endsAt);
+    date.append(node("strong",longDate(from.slice(0,10))),node("small",from.slice(11)+" — "+to.slice(11)+(from.slice(0,10)!==to.slice(0,10)?" (+1 день)":"")));
+    const status=node("span",phase);
+    status.className="session-status "+(ended||expired?"past":s.openedAt!=null?"current":"planned");
     const actions=node("div","");
-    const select=node("button","Выбрать");
+    actions.className="session-actions";
+    const select=node("button","Открыть");
     select.className="secondary";
-    select.onclick=()=>{
-      $("groupFilter").value=s.group;
-      $("groupFilter").onchange();
-      $("scheduleBox").open=false;
-      $("groupFilter").focus();
-    };
+    select.onclick=()=>openDesk("group",s.group);
     actions.append(select);
     if(s.openedAt==null){
       const edit=node("button","Изменить"),remove=node("button","Удалить");
-      edit.className="secondary";remove.className="danger";
-      edit.onclick=()=>{
-        chooseScheduleGroup(s.group);
-        $("scheduleStart").focus();
-      };
+      edit.className="secondary";remove.className="remove-slot";
+      edit.onclick=()=>openDesk("create",s.group);
       remove.onclick=()=>{
         if(confirm("Отменить выдачу билетов для группы "+s.group+"?"))manage("unschedule",{group:s.group},null,"Выдача отменена.");
       };
       actions.append(edit,remove);
     }
     for(const action of actions.children)action.disabled=busy||!connected;
-    row.append(actions);$("scheduleList").append(row);
+    row.append(name,date,status,actions);list.append(row);
   }
 }
 $("scheduleForm").onsubmit=e=>{
@@ -296,8 +378,11 @@ $("scheduleForm").onsubmit=e=>{
   const group=scheduleGroup();
   const {startsAt,endsAt}=scheduleTimes();
   $("scheduleError").textContent="";
-  if(!group || !Number.isFinite(endsAt) || endsAt<=serverTime()){
-    $("scheduleError").textContent="Укажите группу и начало так, чтобы выдача ещё не закончилась.";
+  if(!group || !selectedDate || !Number.isFinite(endsAt) || endsAt<=serverTime() || endsAt>=253402300800000){
+    $("scheduleError").textContent=!group?"Выберите группу.":!selectedDate?"Выберите день в календаре.":
+      !Number.isFinite(endsAt)?"Укажите время по Москве, например 10:35.":"Выберите время, для которого выдача билетов ещё не закончилась.";
+    if(!selectedDate)$("calendarDays").querySelector("button:enabled")?.focus();
+    else $("scheduleClock").focus();
     return;
   }
   if(!slotFor(group)&&snapshot.schedules?.length>=5){
@@ -390,11 +475,14 @@ function syncGroups(){
   showGroupOptions(groups);
 }
 $("groupFilter").onchange=()=>{
-  filter="all";$("find").value="";renderRoster();updateDialogs();
   const group=$("groupFilter").value;
   if(group && group!=="*" && !slotFor(group)){
-    $("scheduleBox").open=true;
-    chooseScheduleGroup(group);
+    openDesk("create",group);
+  }else if(group==="*")openDesk("all");
+  else if(group)openDesk("group",group);
+  else{
+    filter="all";$("find").value="";showStudents=true;
+    renderRoster();updateDialogs();
   }
 };
 $("groupForm").onsubmit=e=>{
@@ -683,10 +771,20 @@ $("saveAdmission").onclick=()=>{
 };
 const commonRules=$("startRules").textContent;
 function renderPhase(){
+  if($("liveDesk").hidden)return;
   const slot=currentSession(),opened=slot?.openedAt!=null,closed=slot?.closedAt!=null;
   const roster=slot?snapshot.students.filter(r=>examGroup(r)===slot.group):[];
   const pending=tickAdmission(slot,roster);
   const admitted=roster.filter(r=>r.approved || r.id!=null).length;
+  const preparing=slot&&!opened&&!closed&&serverTime()<slot.endsAt;
+  markStep(!slot?0:preparing&&(pending||!admitted)?2:3);
+  const heading=!slot?"Все студенты":closed?"Итоги экзамена":opened?"Экзамен по Java":pending||!admitted?"Допуск к экзамену":"Запуск экзамена";
+  if($("groupHeading").textContent!==heading)$("groupHeading").textContent=heading;
+  $("toggleRoster").hidden=!preparing;
+  $("rosterPanel").hidden=!!preparing&&!showStudents;
+  $("toggleRoster").setAttribute("aria-expanded",String(!$("rosterPanel").hidden));
+  const toggleLabel=showStudents?"Скрыть список студентов":"Показать список студентов и изменить группы";
+  if($("toggleRoster").textContent!==toggleLabel)$("toggleRoster").textContent=toggleLabel;
   const msg=closed?"Завершён · "+time(slot.closedAt):opened?"Экзамен открыт · "+time(slot.openedAt):"Ожидает запуска";
   const phase=!scheduled()?msg:!slot?(snapshot.schedules.length?"Выберите группу из расписания":"Первый шаг · создайте экзамен"):slot.group+" · "+
     (closed?"Завершён":serverTime()>=slot.endsAt?(opened?"Выдача закрыта, работы продолжаются":"Выдача закрыта"):
@@ -695,7 +793,7 @@ function renderPhase(){
     serverTime()<slot.startsAt?"Выдача ещё не началась":"Можно начать экзамен");
   if($("phase").textContent!==phase)$("phase").textContent=phase;
   $("phase").classList.toggle("opened",opened&&!closed);
-  const rules=!slot?commonRules:"Выдача · "+slotWindow(slot)+" МСК. "+
+  const rules=!slot?commonRules:"Выдача билетов · "+slotWindow(slot)+" МСК. "+
     (serverTime()>=slot.endsAt?"Новые билеты не выдаются.":
     !roster.length?"Чтобы появиться в списке, студенту нужно открыть «Экзамен» в кабинете.":
     pending?(opened?"Изменения допуска ещё не сохранены.":""):
@@ -704,16 +802,69 @@ function renderPhase(){
     "Допущено "+admitted+" из "+roster.length+". В назначенное время нажмите «Начать экзамен».");
   if($("startRules").textContent!==rules)$("startRules").textContent=rules;
   $("startRules").hidden=scheduled()?closed:opened;
-  $("launch").hidden=!slot||opened||closed;
+  $("launch").hidden=!slot||opened||closed||pending||!admitted||serverTime()>=slot.endsAt;
   $("launch").disabled=busy||!connected||!inWindow(slot)||pending||!admitted;
   $("finish").hidden=closed||!opened;
   const finishLabel=scheduled()?"Завершить для группы":"Завершить для всех";
   if($("finish").textContent!==finishLabel)$("finish").textContent=finishLabel;
 }
 
-function view(page,id){
+let deskScreen="home", showStudents=false, currentStep=-1;
+function markStep(step){
+  if(currentStep===step)return;
+  currentStep=step;
+  $("examSteps").hidden=!step;
+  [...$("examSteps").children].forEach((li,i)=>{
+    li.classList.toggle("complete",i+1<step);
+    if(i+1===step)li.setAttribute("aria-current","step");
+    else li.removeAttribute("aria-current");
+    li.querySelector("b").textContent=i+1<step?"✓":String(i+1);
+  });
+}
+function route(mode,screen,group,id){
+  if(!mode)return;
+  const url=new URL(location.href);
+  url.searchParams.set("view",screen==="create"?"create":screen==="journal"?"journal":"desk");
+  window.history[mode+"State"]({screen,group,id},"",url);
+}
+function openDesk(screen,group,mode="push",restore=false){
+  if($("journal").hidden===false && !discardGrade())return false;
+  syncGroups();
+  if(screen==="group" && !slotFor(group))screen="home";
+  deskScreen=screen;
+  const home=screen==="home", create=screen==="create";
+  $("scheduleHome").hidden=!home;
+  $("examFlow").hidden=home;
+  $("scheduleBox").hidden=!create;
+  $("liveDesk").hidden=home||create;
+  $("desk").dataset.screen=screen;
+  $("deskError").textContent=$("feedback").textContent="";
+  showStudents=false;
+  filter="all";$("find").value="";
+  $("groupFilter").value=screen==="group"?group:"*";
+  if(create){
+    if(!restore || !monthStart){
+      $("scheduleForm").reset();
+      if(group)chooseScheduleGroup(group);
+      if(!group || !slotFor(group))setScheduleDate(null);
+    }
+    previewSchedule();
+  }
+  markStep(create?1:0);
+  route(mode,screen,group);
+  view("desk");
+  updateDialogs();
+  const heading=home?"homeTitle":create?"scheduleTitle":"groupHeading";
+  $(heading).focus({preventScroll:true});
+  return true;
+}
+$("newExam").onclick=()=>openDesk("create");
+$("backSchedules").onclick=()=>openDesk("home");
+$("allStudents").onclick=()=>openDesk("all");
+$("toggleRoster").onclick=()=>{showStudents=!showStudents;renderPhase();};
+function view(page,id,record=true){
   const desk=page==="desk";
-  if(desk&&!discardGrade())return;
+  if(!desk && record)route("push","journal",null,id);
   sessionStorage.examView=page;
   $("desk").hidden=!desk;
   $("journal").hidden=desk;
@@ -729,8 +880,18 @@ function view(page,id){
   renderRoster();
   window.scrollTo(0,0);
 }
-$("deskTab").onclick=()=>{if($("desk").hidden)view("desk");};
+$("deskTab").onclick=()=>{if(deskScreen!=="home"||$("desk").hidden)openDesk("home");};
 $("journalTab").onclick=()=>{if($("journal").hidden)view("journal");};
+window.addEventListener("popstate",e=>{
+  if(!snapshot || !sessionActive)return;
+  const {screen="home",group,id}=e.state||{};
+  if(busy||grading){
+    route("replace",$("desk").hidden?"journal":deskScreen,$("groupFilter").value);
+    return;
+  }
+  if(screen==="journal")view("journal",id,false);
+  else if(!openDesk(screen,group,null,true))route("push","journal",null,item?.id);
+});
 $("find").oninput=renderRoster;
 $("sort").onchange=renderRoster;
 for(const next of ["list","grid"]){
@@ -764,6 +925,8 @@ function previewTime(){
 }
 function updateDialogs(){
   if(!snapshot)return;
+  $("deskTab").disabled=$("journalTab").disabled=busy||grading;
+  $("allStudents").disabled=busy;
   renderSchedules();
   const slot=currentSession();
   const members=snapshot.students.filter(r=>!scheduled()||examGroup(r)===slot?.group);
@@ -817,11 +980,12 @@ function display(data){
   if($("controls").hidden){
     $("controls").hidden=false;
     $("entry").hidden=true;
+    const saved=window.history.state;
     const journal=initialView==="journal" || (!initialView && sessionStorage.examView==="journal");
-    view(journal?"journal":"desk");
-    if(!journal && (initialView==="create" || !snapshot.schedules?.length)){
-      $("scheduleBox").open=true;
-    }
+    if(journal){
+      route("replace","journal",null,saved?.id);
+      view("journal",saved?.id,false);
+    }else openDesk(initialView==="create"?"create":saved?.screen==="group"?"group":saved?.screen==="all"?"all":"home",saved?.group,"replace");
   }
   $("sync").textContent="Обновлено в "+clockText(snapshot.now);
   $("sync").classList.remove("offline");
@@ -871,7 +1035,7 @@ async function poll(){
 }
 async function manage(action,body,dialog,message){
   if(busy||!connected)return;
-  const scheduleAction=action==="schedule"||action==="unschedule";
+  const scheduleAction=action==="schedule";
   const admission=action==="admission"?admissions.get(body.group):null;
   const error=$(scheduleAction?"scheduleError":dialog||admission?action+"Error":"deskError");
   error.textContent="";
@@ -903,17 +1067,20 @@ async function manage(action,body,dialog,message){
     }
     else display({...snapshot,now:serverTime(),openedAt:data.openedAt});
     if(action==="schedule"){
-      $("groupFilter").value=body.group;
-      $("groupFilter").onchange();
-      $("scheduleBox").open=false;
-      previewSchedule();
-      $("groupFilter").focus();
+      openDesk("group",body.group,"replace");
+    }
+    if(action==="launch"){
+      const draft=admissions.get(body.group);
+      if(draft)draft.open=false;
+      lastAdmission=null;
+      window.scrollTo(0,0);
     }
     if(action==="unschedule"){
       if(scheduleGroup()===body.group)$("scheduleForm").reset();
       previewSchedule();
     }
-    flash(message);
+    if(action!=="schedule" && action!=="admission")flash(message);
+    if(action==="admission"){$("admissionToggle").focus({preventScroll:true});window.scrollTo(0,0);}
   }catch{
     connected=false;
     error.textContent="Нет подтверждения от сервера. Сверьте состояние перед повторной попыткой.";
