@@ -1,6 +1,7 @@
 """Regression checks for source isolation and deterministic preparation."""
 import hashlib
 import importlib.util
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -24,6 +25,12 @@ class BuildTests(unittest.TestCase):
             self.assertIn("Content-Security-Policy",page)
             self.assertIn("/auth/v1/",page)
             self.assertIn("noindex",page)
+            for asset in re.findall(r'<(?:link|script)\b[^>]*?(?:href|src)="([^"?]+)',page):
+                target=(site/"demo"/path/asset).resolve()
+                self.assertTrue(target.is_relative_to(site.resolve()) and target.is_file(),asset)
+            if role=="account":
+                self.assertIn('href="../../account/account.css?',page)
+                self.assertIn('href="../java-exam/teacher/?view=journal"',page)
             for token in ("site-shell.js","session.js","browser-grade.js","/rest/v1/","/functions/v1/"):
                 self.assertNotIn(token,page)
         self.assertNotIn('/demo/',(site/"sitemap.xml").read_text(encoding="utf-8"))

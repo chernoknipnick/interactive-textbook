@@ -23,7 +23,8 @@ def build_showcase(site):
             source = source.replace('href="account.css"', 'href="../../account/account.css"')
             source = source.replace('href="exam.css"', 'href="../../../java-exam/teacher/exam.css"')
             if role == "account":
-                source = re.sub(r'href="\.\./(?!java-exam/teacher/)', 'target="_blank" rel="noopener" href="../../', source)
+                source = re.sub(r'(<a\b[^>]*?\s)href="\.\./(?!java-exam/teacher/)',
+                                r'\1target="_blank" rel="noopener" href="../../', source)
                 source = source.replace('Укажи группу и начало. В назначенное время проверь допуск и нажми «Начать экзамен» в пульте.',
                                         'КСП 242 уже сдала работы. В КСП 243 идёт экзамен. Для КСП 245 можно настроить допуск и запустить экзамен.')
             source = source.split('<script src=', 1)[0].rstrip()
