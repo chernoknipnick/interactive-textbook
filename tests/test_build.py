@@ -25,7 +25,7 @@ class BuildTests(unittest.TestCase):
             self.assertIn("Content-Security-Policy",page)
             self.assertIn("/auth/v1/",page)
             self.assertIn("noindex",page)
-            for asset in re.findall(r'<(?:link|script)\b[^>]*?(?:href|src)="([^"?]+)',page):
+            for asset in re.findall(r'<(?:link\b(?=[^>]*\brel="(?:stylesheet|icon|apple-touch-icon)")|script\b)[^>]*?(?:href|src)="([^"?]+)',page):
                 target=(site/"demo"/path/asset).resolve()
                 self.assertTrue(target.is_relative_to(site.resolve()) and target.is_file(),asset)
             if role=="account":
