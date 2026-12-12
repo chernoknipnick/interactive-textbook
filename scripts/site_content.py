@@ -63,7 +63,7 @@ def prepare_metadata(output):
         tags="\n".join(f'<meta {attr}="{name}" content="{escape(value,quote=True)}">' for attr,name,value in values)
         tags+=f'\n<link rel="canonical" href="{url}">\n'
         source=source.replace("</head>",tags+"</head>",1);page.write_bytes(source.encode("utf-8"))
-        if rel!="404.html":urls.append(url)
+        if rel not in {"404.html", "practice.html"}:urls.append(url)
     sitemap='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+"".join("<url><loc>"+xml_escape(u)+"</loc></url>" for u in urls)+"</urlset>\n"
     (output/"sitemap.xml").write_bytes(sitemap.encode("utf-8"));(output/"robots.txt").write_bytes(("User-agent: *\nAllow: /\nSitemap: "+BASE+"sitemap.xml\n").encode())
 
@@ -113,13 +113,13 @@ def build_search_index(output):
                 add("Лист наблюдений","lab/#report","Практика",
                     "Запиши результаты двух опытов и сохрани вывод в PDF.","опыт отчёт PDF")
             elif rel=="neural-network/index.html":
-                add("Нейросети","","Раздел","Тренажёр, словарь и режим выступления.","искусственный интеллект выступление")
+                add("Нейросети","","Раздел","Тренажёр, словарь и лист наблюдений.","искусственный интеллект распознавание цифр")
             continue
-        if not rel.startswith(("java/","it/","lectures/")) and rel!="practice.html":continue
+        if not rel.startswith(("java/","it/","lectures/")):continue
         source=page.read_text(encoding="utf-8");title,intro,text=read_page(source)
         if rel.startswith("java/"):course="Java";url="#java-"+page.stem;kind="Практика" if page.stem.startswith("work-") else "Лекция"
         elif rel.startswith("it/"):course="Информационные технологии";url=rel;kind="Практика" if "practice" in rel else {"credit": "Зачёт", "exam": "Зачёт"}.get(page.stem, "Лекция")
-        else:course="Базы данных и SQL";url="#practice" if rel=="practice.html" else "#setup";kind="Практика" if rel=="practice.html" else "Инструкция"
+        else:course="Базы данных и SQL";url="#setup";kind="Инструкция"
         records.append({"t":title,"u":url,"c":course,"k":kind,"s":intro[:145],"text":text})
     sql=(output/"lectures/course.html").read_text(encoding="utf-8")
     panels=re.split(r'<div class="lecture-panel(?: active)?" id="panel-(\d+)">',sql)

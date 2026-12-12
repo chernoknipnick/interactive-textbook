@@ -82,7 +82,7 @@
     picker.value = task.id;
     el("taskTitle").textContent = task.title;
     el("instruction").textContent = task.id === "lr1-int"
-      ? "Запусти готовую программу и посмотри, что она вывела. Затем замени 7 в строке int value = 7; другим целым числом. Запусти ещё раз и проверь решение."
+      ? "Под редактором нажми «Запустить код». В консоли появится 7. В Main.java замени 7 в строке int value = 7; на другое целое число, например 12. Запусти код ещё раз и нажми «Проверить решение»."
       : task.instruction;
     const link = el("labSource");
     link.href = "../#java-work-lab" + String(task.lab).padStart(2, "0");

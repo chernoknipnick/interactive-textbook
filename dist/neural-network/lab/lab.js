@@ -1,6 +1,7 @@
 'use strict';
 const {Network, sample, shift, dataset, score, rng} = DigitLab;
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+let seenTemplates = new Set();
 let net = null, hiddenSize = 16, baseline = null, x = sample(3);
 let neuron = 0, pixel = 2, recognized = false, busy = false, animation = 0;
 const random = rng(781);
@@ -74,6 +75,7 @@ for (let i = 0; i < 64; i++) {
   });
   $('#drawing').append(b);
   $('#mini-input').append(document.createElement('i'));
+  $('#review-grid').append(document.createElement('i'));
 
   const weight = document.createElement('button');
   weight.type = 'button';
@@ -111,6 +113,7 @@ function paintInput() {
     b.style.background = 'rgb(' + channels.join(',') + ')';
     b.setAttribute('aria-pressed', x[i] > .5);
   });
+  $$('#review-grid i').forEach((m, i) => m.style.opacity = .12 + .88*x[i]);
   $$('#mini-input i').forEach((m, i) => m.style.opacity = .12 + .88*x[i]);
 }
 
@@ -120,6 +123,8 @@ function changed(customDrawing = true) {
   if (customDrawing) $('#example').value = '';
   paintInput();
   $('#answer').textContent = '—';
+  $('#drawing-outcome').textContent = 'Нажми «Распознать» или выбери набор для обучения.';
+  setStep(0, false);
   $('#bars').replaceChildren();
   $('#stale').textContent = 'Нажми «Распознать», чтобы получить ответ на этот рисунок.';
   $('#formula').textContent = 'Сначала нажми «Распознать»';
@@ -170,7 +175,22 @@ function renderInside() {
     '. Яркость, умноженная на вес, даёт вклад в сумму.</small>';
 }
 
-function recognize(animate = true) {
+function percent(value) {
+  return (value * 100).toLocaleString('ru-RU', {maximumFractionDigits:2}) + ' %';
+}
+function drawingReview(p, before = null) {
+  const box = $('#drawing-outcome');
+  if (x.every(value => !value)) {
+    box.textContent = 'Поле пустое. Нарисуй цифру или выбери готовый пример.';
+    return;
+  }
+  const best = p.indexOf(Math.max(...p));
+  const previous = before ? before.indexOf(Math.max(...before)) : null;
+  const lead = !before ? 'Ответ сети — ' : previous === best ? 'Ответ остался прежним — ' : 'Ответ сети — ' + previous + ' → ';
+  box.textContent = lead + best + '. Оценка цифры ' + best + ' сейчас — ' + percent(p[best]) + '.';
+}
+
+function recognize(animate = true, before = null) {
   if (!net) return;
   recognized = true;
   if (animate) {
@@ -178,6 +198,7 @@ function recognize(animate = true) {
     pixel = x.reduce((best, v, i) => Math.abs(v*weights[i]) > Math.abs(x[best]*weights[best]) ? i : best, 0);
   }
   const f = net.forward(x), best = f.p.indexOf(Math.max(...f.p));
+  drawingReview(f.p, before);
   $('#answer').innerHTML = best + ' <small>предположение сети</small>';
   $('#bars').innerHTML = f.p.map((p, k) =>
     '<div class="bar-row ' + (k === best ? 'winner' : '') + '"><span>' + k +
@@ -226,7 +247,24 @@ $('#noise').onclick = () => {
   changed();
 };
 
-function measure(before, after) {
+// Track the exact clean templates actually encountered, including single labelled steps.
+const exampleKey = (pixels, digit) => digit + ':' + pixels.join('');
+function showSplit() {
+  const rows = DigitLab.evaluate(net);
+  const known = rows.filter(r => seenTemplates.has(exampleKey(r.template, r.digit)));
+  const right = group => group.reduce((n, item) => n + Number(item.correct), 0);
+  const total = right(rows), familiar = right(known);
+  const fraction = (n, size) => size ? n + ' из ' + size + ' · ' + percent(n/size) : 'Нет примеров';
+  $('#known-score').textContent = fraction(familiar, known.length);
+  $('#novel-score').textContent = fraction(total-familiar, rows.length-known.length);
+  $('#control-note').textContent = !net.steps ?
+    'Сеть ещё не училась. Все положения для неё новые.' : known.length ?
+    'Знакомые и новые положения вместе дают ' + total + ' верных ответов из 60. Размеры групп зависят от обучающих примеров.' :
+    'Твой рисунок отличается от исходных шаблонов. Все положения контрольных цифр пока новые.';
+  return {total, diagonal:right(rows.filter(r => r.diagonal))};
+}
+function measure(before, results = showSplit()) {
+  const after = results.total;
   $('#metric-before').textContent = 'До действия';
   $('#metric-after').textContent = 'После действия';
   $('#score-before').textContent = before + ' / 60';
@@ -276,13 +314,17 @@ $('#train-one').onclick = () => {
   }
   const beforeScore = score(net);
   const r = net.train(x, +v);
+  seenTemplates.add(exampleKey(x, +v));
   const trace = TrainingView.capture(net, x, +v, r);
   setTrainingTrace(TrainingView.render(trace, {call:'const r = net.train(x, +v);'}));
   neuron = 0;
   pixel = trace.index;
-  recognize(false);
-  measure(beforeScore, score(net));
-  $('#learning-change').innerHTML = 'Ошибка на этом рисунке <b>' + fixed(r.loss) + ' → ' + fixed(r.afterLoss) +
+  recognize(false, r.probabilities);
+  measure(beforeScore);
+  $('#learning-change').innerHTML = 'Ответ для твоего рисунка <b>' + trace.predicted + ' → ' + trace.afterPredicted +
+    '</b>. ' + (trace.afterPredicted === +v ? 'Ответ совпадает с меткой.' : 'Сеть пока выбирает другую цифру.') +
+    '<br>Оценка выбранной цифры ' + v + ' <b>' + percent(trace.labelProbability) + ' → ' + percent(trace.afterLabelProbability) +
+    '</b>.<br>Ошибка на этом рисунке <b>' + fixed(r.loss) + ' → ' + fixed(r.afterLoss) +
     '</b>.<br>Нейрон 1, вес клетки ' + (pixel + 1) + ' <b>' + fixed(trace.oldWeight) + ' → ' + fixed(trace.newWeight) +
     '</b>.<br>Один шаг не гарантирует улучшения на остальных рисунках.';
   $('#gradient-detail').textContent = 'Для этой связи ' + fixed(trace.oldWeight) + ' − ' + fixed(r.rate) +
@@ -295,41 +337,48 @@ $('#train-one').onclick = () => {
 // Build a fresh candidate independently. A failed run must leave the learner's model usable.
 async function trainSet(diverse) {
   if (busy || !net) return;
-  const controls = $$('.builder button, .builder select, #experience button, #experience select, #contest-launch')
+  const controls = $$('.builder button, .builder select, #experience button, #experience select')
     .filter(b => !b.disabled);
   const focus = document.activeElement;
   busy = true;
   controls.forEach(b => b.disabled = true);
   try {
-    const before = score(net);
+    const before = score(net), beforePrediction = net.forward(x).p;
+    const encountered = new Set();
     const candidate = new Network(42, hiddenSize);
     const data = dataset(diverse), r = rng(431);
     let trace;
     for (let i = 0; i < 4000; i++) {
       const t = data[Math.floor(r()*data.length)];
       const change = candidate.train(t.x, t.y);
+      encountered.add(t);
       if (i === 0) trace = TrainingView.capture(candidate, t.x, t.y, change);
       if ((i + 1) % 250 === 0) {
         $('#model-state').textContent = 'Обучение ' + (i + 1) + ' / 4000 шагов…';
+        $('#drawing-outcome').textContent = $('#model-state').textContent;
         await new Promise(resolve => setTimeout(resolve, 0));
       }
     }
-    const after = score(candidate);
     const detail = TrainingView.render(trace, {runSize:data.length, call:'const change = candidate.train(t.x, t.y);'});
     net = candidate;
+    seenTemplates = new Set([...encountered].map(t => exampleKey(t.x, t.y)));
+    const results = showSplit();
     setTrainingTrace(detail);
-    measure(before, after);
+    measure(before, results);
+    ObservationSheet.save(diverse, results.total, results.diagonal);
+    $('#truth').value = '';
     $('#metric-before').textContent = 'Предыдущая сеть';
     $('#metric-after').textContent = 'Новая сеть · ' + data.length + (diverse ? ' примеров' : ' шаблонов');
     $('#model-state').textContent = 'Сеть обучена на ' + data.length + ' рисунках за 4000 шагов. ' +
       (diverse ? 'В набор входят сдвинутые цифры.' : 'В набор входят только исходные шаблоны.');
     $('#learning-change').textContent = 'Обучение началось с исходных весов. Теперь можно сделать отдельный шаг на своём рисунке.';
     $('#gradient-detail').textContent = '';
-    recognize();
+    recognize(true, beforePrediction);
     describeModel();
     setStep(2, false);
   } catch (error) {
     $('#model-state').textContent = 'Не удалось завершить обучение. Попробуй ещё раз.';
+    $('#drawing-outcome').textContent = $('#model-state').textContent;
     console.error(error);
   } finally {
     busy = false;
@@ -341,16 +390,19 @@ $('#train-base').onclick = () => trainSet(false);
 $('#train-rich').onclick = () => trainSet(true);
 $('#reset').onclick = () => {
   if (!net || busy) return;
-  setTrainingTrace();
-  const before = score(net);
   net = new Network(42, hiddenSize);
-  measure(before, score(net));
+  seenTemplates.clear();
+  neuron = 0;
+  pixel = 2;
+  changed(false);
+  measure(baseline);
+  $('#metric-before').textContent = 'Без обучения';
+  $('#metric-after').textContent = 'Сейчас';
+  ObservationSheet.begin(hiddenSize, baseline);
   describeModel();
-  $('#model-state').textContent = 'Обучение сброшено. Восстановлены исходные веса и нулевые смещения.';
-  $('#learning-change').textContent = 'После сброса можно обучить сеть на наборе примеров или на своём рисунке.';
-  $('#gradient-detail').textContent = '';
-  recognize(false);
-  setStep(0, false);
+  $('#model-state').textContent = 'Восстановлены исходные веса и нулевые смещения. Рисунок сохранён.';
+  $('#drawing-outcome').textContent = 'Обучение сброшено. Нажми «Распознать», чтобы проверить рисунок снова.';
+  $('#learning-change').textContent = 'Начни новый опыт или укажи метку для своего рисунка.';
 };
 const instructions = [
   ['Начни с одного нажатия', 'Выбери пример или нарисуй цифру. Нажми «Распознать». Сеть использует веса, сохраняя их значения.'],
@@ -395,7 +447,9 @@ function createNetwork() {
   $('#create-network').textContent = 'Создать заново без обучения';
   $('#hidden-size').dataset.applied = hiddenSize;
   changed(false);
-  measure(baseline, baseline);
+  seenTemplates.clear();
+  measure(baseline);
+  ObservationSheet.begin(hiddenSize, baseline);
   $('#metric-before').textContent = 'Без обучения';
   $('#metric-after').textContent = 'Сейчас';
   setStep(0, false);

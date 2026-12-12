@@ -7,19 +7,19 @@
   <meta name="description" content="Выполняй задания ЛР1 и ЛР2 по Java, запускай Main.java и проверяй результаты в браузере.">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <script src="../theme-preference.js"></script>
-  <link rel="stylesheet" href="./student.css">
+  <link rel="stylesheet" href="./student.css?v=45">
   <script defer src="./config.js"></script>
   <script defer src="./checks.js"></script>
   <script defer src="./editor.js"></script>
   <script defer src="./runner.js"></script>
-  <script defer src="./student.js"></script>
+  <script defer src="./student.js?v=45"></script>
 </head>
 <body>
   <main>
     <header>
       <a class="back" href="../#java">← К курсу Java</a>
       <h1>Java-практикум</h1>
-      <p>Пиши и проверяй код на своём устройстве. Черновики и отметки о проверке сохраняются в этой вкладке.</p>
+      <p>Тренировка без записи. Черновик остаётся в этой вкладке. Для сдачи открой работу <a href="../account/">в личном кабинете</a>, если преподаватель дал доступ.</p>
     </header>
     <noscript>Для редактора и запуска Java включи JavaScript в браузере.</noscript>
     <section class="task panel" aria-labelledby="taskTitle">
@@ -36,6 +36,7 @@
         <h2 id="taskTitle">Загрузка задания…</h2>
         <p id="instruction"></p>
         <div class="resources">
+          <a class="jump-code" href="#editorTitle">К редактору ↓</a>
           <a id="labSource" href="../#java-work-lab01">Открыть текст ЛР1</a>
           <button type="button" id="hint">Показать подсказку</button>
         </div>
@@ -46,7 +47,7 @@
       </div>
     </section>
     <section id="editorPane" class="editor panel" aria-labelledby="editorTitle">
-      <div class="bar"><h2 id="editorTitle">Main.java</h2>
+      <div class="bar"><h2 id="editorTitle" tabindex="-1">Main.java</h2>
         <div class="editor-tools"><button type="button" id="format" hidden>Форматировать</button><button type="button" id="expand" aria-pressed="false">На весь экран</button></div>
       </div>
       <div id="code" hidden></div>

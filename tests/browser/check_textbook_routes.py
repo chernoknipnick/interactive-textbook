@@ -219,11 +219,14 @@ def verify(browser, site, width, theme, screenshots, materials=False):
         expect(page.frame_locator("#frame").locator("#panel-01")).to_be_visible()
         inspect("sql-reader")
         inspect("sql-first", "#panel-01", page.frames[-1])
-        visit("practice.html")
-        page.locator("#sql-input").fill("SELECT 42 AS value;")
-        page.locator("#run-btn").click()
-        expect(page.locator("#result-wrap tbody td").last).to_have_text("42")
-        inspect("sql-sandbox")
+        expect(page.locator("#reader-practice")).to_be_hidden()
+        for legacy_path in ("#practice", "practice.html"):
+            visit(legacy_path)
+            expect(page).to_have_url(BASE + "#home")
+            expect(page.locator("#home")).to_be_visible()
+            expect(page.locator("#sql-topic-cards .topic-card")).to_have_count(5)
+            expect(page.locator('a[href="#practice"], [data-topic-route="#practice"]')).to_have_count(0)
+        inspect("sql-overview-redirect")
 
     def it():
         visit("")
@@ -253,7 +256,7 @@ def verify(browser, site, width, theme, screenshots, materials=False):
             if card.count() == 1:
                 expect(card.locator(".card-bottom")).to_have_text("Открыть задание")
         for href, section in [("#java-work-lab01", "java"), ("it/practice-02.html", "it")]:
-            page.locator(f'#all-practice a.work-row[href="{href}"]:visible').click()
+            page.locator(f'#all-practice :is(a.work-row,a.lab-sheet)[href="{href}"]:visible').click()
             expect(page).to_have_url(BASE + href)
             inspect(section + "-work")
             page.get_by_role("link", name="К практическим работам", exact=True).click()
@@ -330,17 +333,14 @@ def verify(browser, site, width, theme, screenshots, materials=False):
             page.emulate_media(media="print")
             expect(page.locator(".nn-print-copy")).to_be_visible()
             expect(page.locator(".nn-print-copy")).to_contain_text("Контрольный вывод")
-            expect(page.locator("#contest-launch")).to_be_hidden()
+            expect(page.locator("#print-record")).to_be_hidden()
         finally:
             page.evaluate("window.dispatchEvent(new Event('afterprint'))")
             page.emulate_media(media="screen")
 
-    def presentation_link():
+    def resume_lab():
         visit("neural-network/")
-        page.locator('main a[href$="lab/#presentation"]').first.click()
-        expect(page).to_have_url(BASE + "neural-network/lab/#presentation")
-        expect(page.locator("#presentation")).to_be_visible()
-        page.locator("#contest-exit").click()
+        page.locator('main a[href="lab/"]').first.click()
         expect(page.locator("#create-network")).to_be_visible()
         expect(page).to_have_url(BASE + "neural-network/lab/")
         nav("#library")
@@ -376,14 +376,6 @@ def verify(browser, site, width, theme, screenshots, materials=False):
         inspect("experiment")
         page.locator("#weights-details summary").first.click()
         inspect("weights")
-        page.locator("#contest-launch").click()
-        for stage in range(8):
-            expect(page.locator("#contest-next")).to_be_enabled()
-            expect(page.locator("#contest-progress")).to_contain_text(f"{stage + 1} из 8")
-            inspect(f"demo-{stage + 1}")
-            if stage != 7:
-                page.locator("#contest-next").click()
-        page.locator("#contest-exit").click()
         page.locator('main a[href="../"]').first.click()
         expect(page).to_have_url(BASE + "neural-network/")
         need(len(context.pages) == 1, "AI navigation opened a separate tab")
@@ -399,7 +391,7 @@ def verify(browser, site, width, theme, screenshots, materials=False):
         guide,
         lab,
         report,
-        presentation_link,
+        resume_lab,
         ai_hub,
     ]:
         try:

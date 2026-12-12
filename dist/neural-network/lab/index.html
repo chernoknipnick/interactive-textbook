@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="lab.css">
   <link rel="stylesheet" href="builder.css">
   <link rel="stylesheet" href="assembly.css">
-  <link rel="stylesheet" href="contest.css">
+  <link rel="stylesheet" href="training-view.css">
 </head>
 <body class="neural-workshop" data-course="neural">
 <a class="nn-skip" href="#main">К содержанию</a>
@@ -19,7 +19,6 @@
     <p>Узнает ли сеть тройку, если сдвинуть её на одну клетку? Собери модель, проверь догадку и сравни два способа обучения.</p>
   </div>
   <div class="lab-intro-actions">
-    <button id="contest-launch" type="button">Режим выступления</button>
     <a href="#report">Лист наблюдений</a>
   </div>
 </section>
@@ -32,14 +31,42 @@
 <section class="card result-card"><span class="eyebrow">Выход / предположение</span><h2>Ответ сети</h2><div id="answer" class="result-digit" aria-live="polite">—</div><div id="bars" class="bars"></div><p class="warning">Высокая оценка ≠ гарантия. Сеть выбирает из цифр 0–9. Даже на букву или каракулю она может ответить цифрой.</p><p class="note" id="model-state">Сначала создаём сеть со случайными весами. Обучение запускается отдельно.</p><p class="note" id="stale"></p></section>
 </div>
 <div class="below"><section class="card" id="train-card"><span class="eyebrow">Обучение / меняем веса</span><h2>Покажи сети правильный ответ</h2><p class="note">«Распознать» использует текущие веса. «Шаг обучения» изменяет их по ошибке на твоём рисунке.</p><div class="line-label"><label for="truth">На самом деле это цифра</label><select id="truth"><option value="">Выбери сам</option></select></div><button id="train-one" class="primary">Сделать один шаг обучения</button><div id="learning-change" class="change" aria-live="polite">Сначала выбери правильную цифру. Она нужна сети для сравнения с её ответом.</div><details><summary>Как именно меняется вес?</summary><p>Чем ниже оценка правильной цифры, тем больше ошибка. Обратное распространение вычисляет, как каждый вес влияет на ошибку. Затем немного меняем веса в сторону её уменьшения.</p><p class="formula">Новый вес = старый вес − шаг × градиент</p><p class="note">Градиент — чувствительность ошибки к весу. Шаг обучения здесь 0,04. Улучшение на одном рисунке ещё не доказывает улучшение на других.</p><p id="gradient-detail"></p></details></section>
-<section class="card"><span class="eyebrow">Эксперимент / проверяем пользу</span><h2>А на новых рисунках?</h2><p class="note">Сравни обучение на 10 шаблонах и на 40 примерах со сдвигами. Каждая кнопка создаёт новую сеть с одинаковыми исходными весами и делает 4000 шагов. Это отдельные опыты, а не продолжение обучения.</p><div class="experiment"><button id="train-base">10 шаблонов</button><button id="train-rich">40 разных примеров</button><button id="reset">Сбросить обучение</button></div><div class="comparison"><div><small id="metric-before">Текущая сеть: верных</small><div id="score-before" class="metric">— / 60</div></div><div><small id="metric-after">Текущая сеть: верных</small><div id="score-after" class="metric">— / 60</div></div></div><p id="benchmark-note" class="note" aria-live="polite">60 отдельных контрольных изображений со сдвигом и небольшим шумом. Они не участвуют в обновлении весов. Это учебная проверка, не оценка качества на любом почерке.</p><p class="note">Попробуй нарисовать букву. Может ли сеть сказать «это не цифра», если такого ответа в ней нет?</p></section></div>
+<section class="card" id="experiment-card">
+  <span class="eyebrow">Эксперимент / проверяем пользу</span>
+  <h2>А на новых рисунках?</h2>
+  <p class="note">Сначала обучи сеть на 10 шаблонах. Сдвинь тройку вправо и проверь ответ. Затем оставь рисунок на поле и выбери 40 примеров.</p>
+  <p class="note">Каждый опыт начинается с одинаковых исходных весов и длится 4 000 шагов. В наборе из 40 примеров есть исходные цифры и сдвиги влево, вправо и вниз.</p>
+  <div class="experiment">
+    <button id="train-base">10 шаблонов</button>
+    <button id="train-rich">40 разных примеров</button>
+    <button id="reset">Сбросить обучение</button>
+  </div>
+  <div class="drawing-review">
+    <div id="review-grid" aria-hidden="true"></div>
+    <div><b>Твой рисунок</b><p id="drawing-outcome" role="status"></p><a class="nn-link" href="#drawing">К рисунку ↑</a></div>
+  </div>
+  <h3>Верных ответов из 60</h3>
+  <div class="comparison">
+    <div><small id="metric-before">До действия</small><div id="score-before" class="metric">— / 60</div></div>
+    <div><small id="metric-after">Сейчас</small><div id="score-after" class="metric">— / 60</div></div>
+  </div>
+  <div class="control-split" aria-live="polite" aria-atomic="true">
+    <div><span>Знакомые положения с шумом</span><strong id="known-score"></strong></div>
+    <div><span>Новые положения с шумом</span><strong id="novel-score"></strong></div>
+    <p id="control-note" class="note"></p>
+  </div>
+  <p id="benchmark-note" class="note">В каждом из 60 контрольных рисунков немного изменена яркость клеток. Положение знакомо, если сеть уже видела такой шаблон этой цифры без шума. Сами контрольные рисунки в обучении не участвуют.</p>
+  <a class="nn-link" href="#report">Сравнить оба опыта в листе наблюдений ↓</a>
+</section></div>
 </div>
 <details><summary>Как устроен опыт и в чём его ограничения</summary><p><b>Нейрон:</b> вычислительный блок: получает числа, умножает на веса и выдаёт число.</p><p><b>Вес:</b> число у связи. Его знак и величина влияют на результат умножения.</p><p><b>Обучение:</b> исправление весов по примерам с известными ответами.</p><p><b>Ошибка:</b> здесь −ln(оценки правильного класса); чем меньше, тем лучше для этого примера.</p><p><b>Оценки на выходе:</b> softmax преобразует 10 выходных чисел в доли с суммой 100%. Это не измеренная вероятность безошибочной работы.</p><p>Это небольшая полносвязная нейросеть. <span id="architecture-note">Скрытый слой выбирается при создании.</span> Данные — искусственные пиксельные шаблоны и их преобразования, не база рукописного почерка. Обучение и распознавание выполняются на твоём устройстве. После обновления страницы результаты обучения исчезнут.</p><p>«Как думает сеть» здесь означает наблюдение за вычислениями. Эта сеть не воспроизводит устройство языковых моделей вроде ChatGPT. По одному опыту нельзя судить обо всех видах ИИ.</p></details>
 
 <section id="report" class="card record" aria-labelledby="record-heading">
   <p class="eyebrow">Итог практикума</p>
   <h2 id="record-heading">Лист наблюдений</h2>
-  <p>Запиши число верных ответов из 60 для одного размера сети. Затем сравни, как она узнала тройку до и после сдвига. <strong>Перед уходом сохрани лист в PDF.</strong> Записи остаются только на открытой странице.</p>
+  <p id="record-mode">Можно вписать числа вручную или <a href="#builder-title">создать сеть</a> для автоматического заполнения. В каждом опыте запиши число верных ответов из 60 для одного размера сети.</p>
+  <p class="note">Записи хранятся до обновления страницы. Перед уходом сохрани лист в PDF.</p>
+  <h3>Верных ответов из 60</h3>
   <div class="record-values">
     <label>Нейронов в слое<select id="record-width"><option>8</option><option selected>16</option><option>24</option></select></label>
     <label>До обучения<input type="number" id="record-start" required min="0" max="60" placeholder="Из 60"></label>
@@ -47,6 +74,16 @@
     <label>40 примеров<input type="number" id="record-rich" required min="0" max="60" placeholder="Из 60"></label>
   </div>
   <p id="record-delta" role="status">Введи три результата, чтобы увидеть разницу.</p>
+  <div id="record-transfer" hidden>
+    <h3>Одинаковая проверка для двух сетей</h3>
+    <p>Посмотрим отдельно на 20 рисунков со сдвигом по диагонали вниз. Такого сдвига нет ни в одном обучающем наборе. Эти 20 рисунков уже входят в общие 60.</p>
+    <div class="comparison">
+      <div>10 шаблонов<strong id="transfer-base"></strong></div>
+      <div>40 примеров<strong id="transfer-rich"></strong></div>
+    </div>
+    <p id="transfer-note" class="note"></p>
+  </div>
+  <p id="record-reminder" class="note" role="status" hidden></p>
   <label for="record-text">Что поменялось после сдвига и почему?</label>
   <textarea id="record-text" rows="3" maxlength="700" placeholder="Сеть выбрала… Я думаю, что… Проверить это можно так…"></textarea>
   <div class="record-controls">
@@ -59,4 +96,4 @@
 </main>
 <footer>Практикум «Нейросеть под лупой» · Владимир Чернышов</footer>
 <script src="record.js"></script>
-<script src="network.js"></script><script src="training-view.js"></script><script src="lab.js"></script><script src="assembly.js"></script><script src="contest.js"></script></body></html>
+<script src="network.js"></script><script src="training-view.js"></script><script src="lab.js"></script><script src="assembly.js"></script></body></html>

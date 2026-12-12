@@ -72,3 +72,6 @@ footer { color:var(--muted); font-size:.94rem; justify-content:space-between; }
   .editor-tools { gap:4px; }
   .editor-tools button { font-size:.9rem; padding-inline:8px; }
 }
+.resources a.jump-code {display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;background:var(--accent);color:var(--panel);border-radius:8px;font-weight:650;text-decoration:none}
+.resources a.jump-code:hover {text-decoration:underline}
+#editorTitle {scroll-margin-top:24px}

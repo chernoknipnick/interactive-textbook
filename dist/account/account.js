@@ -503,6 +503,7 @@ async function loadAccount(identity, version, background) {
 
     const allowed = await hasJavaAccess(isTeacher);
     if (!current()) return false;
+    document.getElementById("java-free-start").hidden = practiceEnabled && allowed && !isTeacher;
     const groups = document.getElementById("groups");
     const loadingGroups = dashboard.hidden || teacher !== isTeacher;
     if (loadingGroups) {

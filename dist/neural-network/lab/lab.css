@@ -1,10 +1,10 @@
 :root{--ink:#173638;--muted:#53696b;--green:#147d70;--line:#d7e3df;--paper:#f4f6f2;--orange:#b95c30}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 'Segoe UI',Arial,sans-serif}
-:where(main,.contest) :is(button,select,input){font:inherit}
-:where(main,.contest) :is(button,select){border:1px solid var(--line);border-radius:9px;background:white;color:var(--ink);padding:10px 15px}
-:where(main,.contest) button{cursor:pointer;transition:background .2s,transform .2s}
-:where(main,.contest) button:hover{background:#e6f2ec}
+:where(main) :is(button,select,input){font:inherit}
+:where(main) :is(button,select){border:1px solid var(--line);border-radius:9px;background:white;color:var(--ink);padding:10px 15px}
+:where(main) button{cursor:pointer;transition:background .2s,transform .2s}
+:where(main) button:hover{background:#e6f2ec}
 button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #e3a343;outline-offset:3px}
 button:disabled{opacity:.5;cursor:wait}
 .primary{background:var(--green);color:white;border-color:var(--green);font-weight:650}
@@ -65,12 +65,12 @@ h3{font-size:18px;margin:8px 0}
 .change{background:#eaf3ee;padding:12px;border-radius:9px;margin-top:12px;font-size:14px}
 .comparison{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .comparison>div{border:1px solid var(--line);border-radius:10px;padding:14px}
-:where(main,.contest) details{margin-top:18px;border:1px solid var(--line);border-radius:12px;background:white;padding:16px 20px}
-:where(main,.contest) summary{cursor:pointer;font-weight:650}
+:where(main) details{margin-top:18px;border:1px solid var(--line);border-radius:12px;background:white;padding:16px 20px}
+:where(main) summary{cursor:pointer;font-weight:650}
 details p,details li{max-width:900px}
 .guide{border-left:3px solid #de9b3a;padding-left:16px}
 footer{padding:24px;color:var(--muted);font-size:13px;text-align:center}
-:where(main,.contest) a{color:var(--green)}
+:where(main) a{color:var(--green)}
 [hidden]{display:none!important}
 .pulse{animation:pulse .8s ease-in-out 2}
 @keyframes pulse{50%{box-shadow:0 0 0 6px #b5dac6;transform:translateY(-2px)}
@@ -109,3 +109,28 @@ main{padding-top:22px}
 .route{margin-top:18px}
 .stage-note{min-height:62px}
 .weight-grid button:focus-visible{z-index:2}
+
+.drawing-review {display:flex;align-items:center;gap:14px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--tb-recess,#f4f7f4)}
+#drawing-outcome {margin:2px 0 4px;line-height:1.45}
+#review-grid {display:grid;grid-template-columns:repeat(8,1fr);gap:1px;flex:none;width:72px;aspect-ratio:1}
+#review-grid i {background:var(--green);border-radius:1px}
+.control-split {margin-top:12px}
+.control-split>div {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px;border-top:1px solid var(--line);padding:10px 0}
+.control-split strong,#record-transfer strong {font-variant-numeric:tabular-nums;color:var(--green)}
+#record-transfer strong {display:block;font-size:18px;margin-top:3px}
+#record-transfer {margin:20px 0}
+#experiment-card,#builder-title {scroll-margin-top:calc(var(--tb-header-height,0px) + 18px)}
+#record-width:disabled {opacity:1;color:inherit;appearance:none}
+#record-reminder {font-weight:600}
+@media (max-width:500px) {
+  .drawing-review {align-items:flex-start;gap:10px}
+  #review-grid {width:52px}
+}
+@media print {
+  .nn-printing #report .note,.nn-printing #record-mode {display:none}
+  .nn-printing #record-transfer .comparison {grid-template-columns:1fr 1fr}
+  .nn-printing #record-transfer strong {color:black}
+  .nn-printing #record-transfer .comparison>div {background:white;color:black}
+  body.nn-printing #report #record-delta {background:white;color:black;border:1px solid #999}
+  body.nn-printing #report :is(input,select) {color:black;opacity:1;-webkit-text-fill-color:black}
+}

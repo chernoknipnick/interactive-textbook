@@ -1,7 +1,7 @@
 (() => {
   document.querySelectorAll(".term-legend[open]").forEach(node=>node.removeAttribute("open"));
   const materialPath = location.pathname;
-  if (materialPath.includes("/lectures/") || materialPath.endsWith("/practice.html")) {
+  if (materialPath.includes("/lectures/")) {
     document.body.classList.add("tb-legacy-material");
   }
   if (window.self !== window.top) {

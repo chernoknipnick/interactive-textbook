@@ -10,35 +10,35 @@ html[data-theme="dark"] body[data-course="neural"] {
 }
 body[data-course="neural"] .nn-skip {position:fixed;top:-200px;left:8px;z-index:5000;background:var(--tb-action);color:var(--tb-action-ink);padding:11px 16px;border-radius:8px}
 body[data-course="neural"] .nn-skip:focus {top:8px}
-body[data-course="neural"] :is(main,.contest) a {text-underline-offset:4px}
+body[data-course="neural"] main a {text-underline-offset:4px}
 body[data-course="neural"] :is(.nn-link,.neural-guide-nav a,.lab-intro-actions a,.record a,.neural-reference details a) {color:var(--tb-accent-ink);text-decoration:underline}
 body[data-course="neural"] :is(.nn-link,.neural-guide-nav a,.lab-intro-actions a,.record a,.neural-reference details a):hover {text-decoration-thickness:2px}
 body[data-course="neural"] :is(.nn-kicker,main .eyebrow) {display:block;margin:0;font:650 14px/1.5 var(--tb-font);letter-spacing:.055em;text-transform:uppercase;color:var(--tb-accent-ink)}
-body[data-course="neural"] :is(main,.contest) :focus-visible {outline:3px solid var(--tb-focus);outline-offset:3px}
+body[data-course="neural"] main :focus-visible {outline:3px solid var(--tb-focus);outline-offset:3px}
 body[data-course="neural"] .tb-standalone-crumb {flex-wrap:wrap;line-height:1.45}
-body[data-course="neural"] :is(.neural-lead,.lab-intro p:not(.eyebrow),.note,.builder-grid p,.contest-detail,.dataset-note,.dataset-tile small) {color:var(--tb-muted)}
+body[data-course="neural"] :is(.neural-lead,.lab-intro p:not(.eyebrow),.note,.builder-grid p,.dataset-note,.dataset-tile small) {color:var(--tb-muted)}
 body[data-course="neural"] :is(.neural-links a,.neural-open) {transition:background-color .15s,border-color .15s}
 body[data-course="neural"] .neural-links a:is(:hover,:focus-visible) strong {text-decoration:underline}
 body[data-course="neural"] .neural-open {background:var(--tb-action);color:var(--tb-action-ink)}
 body[data-course="neural"] .neural-open:is(:hover,:focus-visible) {background:var(--tb-action-hover);color:var(--tb-action-ink)}
 body.neural-workshop main {max-width:1280px;padding:22px 24px 12px}
-.neural-workshop :is(main,.contest) {overflow-wrap:anywhere}
-.neural-workshop :is(main,.contest) :is(button,input,select,textarea):not(.pixel,.neuron,.weight-grid button) {
+.neural-workshop main {overflow-wrap:anywhere}
+.neural-workshop main :is(button,input,select,textarea):not(.pixel,.neuron,.weight-grid button) {
   font:500 16px/1.4 var(--tb-font);min-height:44px;max-width:100%;
   border:1px solid var(--tb-control-line);border-radius:8px;background:var(--tb-panel);color:var(--tb-ink);
   padding:10px 14px;
 }
-.neural-workshop :is(main,.contest) button:not(.pixel,.neuron,.weight-grid button):enabled:hover {background:var(--tb-accent-wash);color:var(--tb-accent-ink);border-color:var(--tb-accent-ink)}
-.neural-workshop :is(main,.contest) :is(button.primary,button.active):not(.pixel,.neuron,.weight-grid button) {
+.neural-workshop main button:not(.pixel,.neuron,.weight-grid button):enabled:hover {background:var(--tb-accent-wash);color:var(--tb-accent-ink);border-color:var(--tb-accent-ink)}
+.neural-workshop main :is(button.primary,button.active):not(.pixel,.neuron,.weight-grid button) {
   background:var(--tb-action);color:var(--tb-action-ink);font-weight:650;border-color:var(--tb-action)
 }
-.neural-workshop :is(main,.contest) :is(button.primary,button.active):not(.pixel,.neuron,.weight-grid button):enabled:hover {background:var(--tb-action-hover);color:var(--tb-action-ink)}
+.neural-workshop main :is(button.primary,button.active):not(.pixel,.neuron,.weight-grid button):enabled:hover {background:var(--tb-action-hover);color:var(--tb-action-ink)}
 body.neural-workshop .lab-intro {display:flex;align-items:center;justify-content:space-between;gap:12px 28px}
 .lab-intro h1 {font-size:clamp(30px,3.4vw,42px);line-height:1.14;letter-spacing:-.025em}
 .lab-intro p {max-width:70ch;margin:0}
 .lab-intro-actions {display:flex;flex-direction:column;align-items:center;flex:none}
 .lab-intro-actions a,.record a {display:inline-flex;align-items:center;min-height:44px;font-size:16px}
-body.neural-workshop :is(.card,.contest,main details,.dataset-tile,.trace-flow li) {background:var(--tb-panel);border-color:var(--tb-line);color:var(--tb-ink);border-radius:12px}
+body.neural-workshop :is(.card,main details,.dataset-tile,.trace-flow li) {background:var(--tb-panel);border-color:var(--tb-line);color:var(--tb-ink);border-radius:12px}
 .neural-workshop .card h2 {font-size:24px}
 .neural-workshop .note,.neural-workshop .builder-grid p,.neural-workshop .change {font-size:16px}
 .neural-workshop .builder {margin-top:20px}
@@ -47,7 +47,7 @@ body.neural-workshop :is(.card,.contest,main details,.dataset-tile,.trace-flow l
 .neural-workshop .builder-grid p {margin-top:6px}
 .neural-workshop .builder-grid h3 {margin-top:3px;font-size:20px}
 .neural-workshop .builder-grid select {width:100%}
-.neural-workshop :is(.builder-grid>div,.formula-box,.comparison>div,.tag,.dataset-board,.contest details,.train-trace,.contest-layers>div,.contest-update>div,.contest-score-grid>div,#assembly-svg) {background:var(--tb-recess);color:var(--tb-ink);border-color:var(--tb-line)}
+.neural-workshop :is(.builder-grid>div,.formula-box,.comparison>div,.tag,.dataset-board,.train-trace,#assembly-svg) {background:var(--tb-recess);color:var(--tb-ink);border-color:var(--tb-line)}
 body.neural-workshop :is(.journey,.stage-note,.assembly-caption,.change) {background:var(--tb-accent-wash);color:var(--tb-ink);border-color:var(--tb-accent-ink)}
 .neural-workshop :is(.tag,.bar-row,.layer-label,.route small,.formula small) {font-size:15px}
 .neural-workshop .route small {opacity:1}
@@ -67,14 +67,10 @@ body.neural-workshop :is(.journey,.stage-note,.assembly-caption,.change) {backgr
 .neural-workshop .track {background:var(--tb-line)}
 .neural-workshop .warning {color:var(--nn-warn);background:var(--nn-wash);font-size:15px}
 .neural-workshop .dataset-entry {width:100%}
-.neural-workshop :is(.contest,.card) summary:hover,.neural-workshop main>details summary:hover {color:var(--tb-accent-ink)}
+.neural-workshop .card summary:hover,.neural-workshop main>details summary:hover {color:var(--tb-accent-ink)}
 .neural-workshop .dataset-entry>section {background:var(--tb-recess)}
 .neural-workshop .dataset-tile {min-width:0;border-radius:7px}
 .neural-workshop :is(#experience,#assembly,#report,.workspace>section,#train-card,#drawing) {scroll-margin-top:calc(var(--tb-header-height) + 18px)}
-.neural-workshop:has(#presentation:not([hidden])) :is(.tb-header,footer,.nn-skip) {display:none!important}
-.neural-workshop .contest {margin:16px auto;width:min(calc(100% - 32px),1040px);padding:clamp(16px,3vw,32px)}
-.neural-workshop .contest h1 {font-size:clamp(27px,4.2vw,48px)}
-.neural-workshop #contest-next {font-size:18px}
 .neural-workshop .record {margin-top:18px}
 .neural-workshop .record-values {display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
 .neural-workshop .record label {font-size:16px;font-weight:600;display:block}
@@ -129,26 +125,17 @@ body.neural-workshop :is(.journey,.stage-note,.assembly-caption,.change) {backgr
   .neural-workshop .weight-grid button.chosen {outline-offset:-1px}
   .neural-workshop #weights-details .weight-grid+* {overflow-wrap:anywhere}
   .neural-workshop .record-controls button {width:100%}
-  .neural-workshop .contest-layers,.neural-workshop .contest-update {grid-template-columns:1fr}
   .neural-workshop .dataset-grid {grid-template-columns:repeat(4,minmax(0,1fr))}
-  .neural-workshop .contest-score-grid {grid-template-columns:1fr;gap:6px}
-  .neural-workshop .contest-score-grid>div {display:flex;justify-content:space-between;align-items:center;gap:6px}
-  .neural-workshop .contest-score-grid span,.neural-workshop .contest-layers span {font-size:15px}
-  .neural-workshop .contest-score-grid strong {margin:0}
-  .neural-workshop .contest-score-grid>div {padding:10px 13px}
-  .neural-workshop .contest-example {gap:12px}
   .neural-workshop .record-values {gap:10px}
   .neural-workshop .record-values label {font-size:14px}
   .neural-workshop .dataset-entry,.neural-workshop .dataset-board,.neural-workshop main>details {padding:12px}
   .neural-workshop .dataset-grid {gap:4px}
 }
 @media (max-width:430px) {
-  .neural-workshop .contest-top {flex-wrap:wrap}
   .neural-workshop .dataset-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
   .neural-workshop .dataset-grid--variants {grid-template-columns:repeat(2,minmax(0,1fr))}
   .neural-workshop .lab-intro-actions {justify-content:space-between;width:100%}
-  .neural-workshop main .lab-intro-actions button,.neural-workshop .lab-intro-actions a {font-size:15px}
-  .neural-workshop .lab-intro-actions button {padding:8px 9px!important}
+  .neural-workshop .lab-intro-actions a {font-size:15px}
 }
 @media print {
   body.nn-printing > :not(main),body.nn-printing main>:not(#report),body.nn-printing .record-controls,body.nn-printing textarea {display:none!important}

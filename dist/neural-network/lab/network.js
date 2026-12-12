@@ -48,11 +48,12 @@ function evaluate(net) {
   const results = [];
   for (let digit = 0; digit < 10; digit++) {
     for (let variation = 0; variation < 6; variation++) {
-      const pixels = sample(digit, variation % 3 - 1, variation % 2)
-        .map(value => Math.max(0, Math.min(1, value + (random() - .5) * .3)));
+      const dx = variation % 3 - 1, dy = variation % 2;
+      const template = sample(digit, dx, dy);
+      const pixels = template.map(value => Math.max(0, Math.min(1, value + (random() - .5) * .3)));
       const estimates = net.forward(pixels).p;
       const prediction = estimates.indexOf(Math.max(...estimates));
-      results.push({pixels, digit, prediction, correct: prediction === digit});
+      results.push({pixels, template, diagonal: dx !== 0 && dy === 1, digit, prediction, correct: prediction === digit});
     }
   }
   return results;

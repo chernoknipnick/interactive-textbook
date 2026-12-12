@@ -57,15 +57,22 @@ def build(website):
         json.dumps({step["id"]: step["title"] for step in STEPS}, ensure_ascii=False) + "\n",
         encoding="utf-8", newline="\n")
     placements = [
-        ("index.html", 3, '<a class="solid-button" href="java-lab/">Открыть Java-практикум</a>'),
-        ("java/work-lab01.html", 1, '<a target="_top" href="../java-lab/?task=lr1-int">Выполнить ЛР1 в браузере</a>'),
-        ("java/work-lab02.html", 1, '<a target="_top" href="../java-lab/?task=lr2-range">Выполнить ЛР2 в браузере</a>'),
+        ("index.html", 2, '<a class="solid-button lab-start" data-lab-entry href="java-lab/?task=lr1-int">Начать ЛР1</a>'),
+        ("java/work-lab01.html", 1, '<a class="lab-start" target="_top" href="../java-lab/?task=lr1-int">Начать ЛР1</a>'),
+        ("java/work-lab02.html", 1, '<a class="lab-start" target="_top" href="../java-lab/?task=lr2-range">Начать ЛР2</a>'),
     ]
     for name, count, link in placements:
         page = website / name
         html = page.read_text(encoding="utf-8")
         if html.count(MARKER) != count:
             raise ValueError(f"Expected {count} Java lab links in {name}")
+        if name.startswith("java/"):
+            # Keep the action before the theory links on standalone and embedded pages.
+            html = html.replace(MARKER, "")
+            if '<div class="related">' not in html:
+                raise ValueError(f"No place for the start action in {name}")
+            html = html.replace('<div class="related">', '<div class="lab-launch">' + link +
+                '<span>Вариант 1 · Тренировка в браузере без сдачи</span></div><div class="related">', 1)
         page.write_text(html.replace(MARKER, link), encoding="utf-8", newline="\n")
     print(f"Installed {len(STEPS)} student exercises in {root}")
 

@@ -8,7 +8,7 @@
  }
  const frame=document.getElementById('frame');
  if(!frame){
-  if(window.self!==window.top||!/(\/java\/|\/lectures\/|\/it\/lecture-|\/it\/practice-|\/practice\.html)/.test(location.pathname))return;
+  if(window.self!==window.top||!/(\/java\/|\/lectures\/|\/it\/lecture-|\/it\/practice-)/.test(location.pathname))return;
   const storageKey=()=> 'tb-scroll:standalone:'+location.pathname+(location.pathname.endsWith('/course.html')?location.hash:'');let key=storageKey();let timer,cancelled=false,ready=false,saved=0;try{saved=Number(localStorage.getItem(key))||0;}catch{}
   const save=()=>{if(!ready)return;try{localStorage.setItem(key,String(scrollPosition(scrollTarget(document,window))));}catch{}};
   const restore=()=>{ready=true;if(cancelled)return;let id='';try{id=decodeURIComponent(location.hash.slice(1));}catch{}const target=id?document.getElementById(id):null;

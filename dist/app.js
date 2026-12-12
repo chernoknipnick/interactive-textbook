@@ -6,7 +6,7 @@ const sqlTopics = [
   {id: "05", title: "Продвинутый SQL", detail: "Подзапросы, транзакции, индексы и права доступа."}
 ];
 const titles = Object.fromEntries(sqlTopics.map(topic => [topic.id, topic.title]));
-Object.assign(titles, {setup: "Подготовка окружения", practice: "SQL-практикум"});
+titles.setup = "Подготовка окружения";
 const javaTopics = window.javaLessons || [];
 const javaWorks = window.javaPractices || [];
 const javaByKey = Object.fromEntries([
@@ -103,14 +103,29 @@ for (const topic of javaTopics) {
     "Открыть тему →"
   ));
 }
+// These links exist only after the standalone Java runtime has been installed.
+const runnableLabs = document.querySelector("[data-lab-entry]") ? new Map([
+  ["lab01", {label:"Начать ЛР1", task:"lr1-int", hint:"6 шагов · Первый шаг — вывести целое число."}],
+  ["lab02", {label:"Начать ЛР2", task:"lr2-range", hint:"5 шагов · Первый шаг — проверить границы диапазона."}]
+]) : new Map();
 for (const work of javaWorks) {
   const href = "#java-work-" + work.id;
   sidebarLink(href, work.number, work.title, document.getElementById("java-work-links"));
   for (const id of ["java-work-cards", "all-java-work-cards"]) {
-    document.getElementById(id).append(topicCard(
-      href, work.number + " / JAVA", work.title,
-      "Задание, варианты и ссылки на теорию.", "Открыть задание"
-    ));
+    const lab = runnableLabs.get(work.id);
+    const card = topicCard(href, work.number + " / JAVA", work.title,
+      lab ? lab.hint : "Задание, варианты и ссылки на теорию.", "Открыть задание");
+    if (!lab) document.getElementById(id).append(card);
+    else {
+      const row = element("article", "", "topic-card work-row lab-row");
+      row.append(...card.childNodes);
+      const start = element("a", lab.label, "lab-start");
+      start.href = "java-lab/?task=" + lab.task;
+      const sheet = element("a", "Открыть задание", "lab-sheet");
+      sheet.href = href;
+      row.querySelector(".card-bottom").replaceChildren(start, sheet);
+      document.getElementById(id).append(row);
+    }
   }
 }
 const sidebarNav = document.getElementById("course-sidebar");
@@ -196,6 +211,11 @@ frame.addEventListener("load", () => { status.hidden = true; });
 
 function route() {
   let key = location.hash.slice(1).split("/")[0] || "library";
+  if (key === "practice") {
+    // Older links to the retired SQL activity now open the course overview.
+    key = "home";
+    history.replaceState(history.state, "", "#home");
+  }
   const searchAnchor = key === "search";
   const courseAnchor = key === "courses";
   if (searchAnchor || key === "main") key = "library";
@@ -252,7 +272,6 @@ function route() {
     const topic = javaByKey[key];
     const material = topic
       ? "java/" + (topic.work ? "work-" : "") + topic.id + ".html"
-      : key === "practice" ? "practice.html"
       : key === "setup" ? "lectures/setup.html"
       : "lectures/course.html";
     const url = material + assetQuery + (material === "lectures/course.html" ? "#" + key : "");
@@ -268,9 +287,7 @@ function route() {
     document.getElementById("external").href = url;
     document.getElementById("reader-name").textContent = frame.title;
     const practiceLink=document.getElementById("reader-practice");
-    practiceLink.textContent = java ? "К практическим работам" : "Открыть песочницу";
-    practiceLink.href=java?"#java-practice":"#practice";
-    practiceLink.hidden = key === "practice";
+    practiceLink.hidden = !java;
     const backLink = document.getElementById("reader-back");
     backLink.textContent = topic?.work ? "К практическим работам" : "← Все темы";
     backLink.href = topic?.work ? "#java-practice" : java ? "#java" : "#home";
@@ -292,7 +309,7 @@ function route() {
     }
   }
   if (reader) {
-    const sequence = java ? (javaByKey[key]?.work ? javaWorks.map(w=>"java-work-"+w.id) : javaTopics.map(t=>"java-"+t.id)) : key === "practice" ? ["practice"] : ["setup",...sqlTopics.map(t=>t.id)];
+    const sequence = java ? (javaByKey[key]?.work ? javaWorks.map(w=>"java-work-"+w.id) : javaTopics.map(t=>"java-"+t.id)) : ["setup",...sqlTopics.map(t=>t.id)];
     const pos = sequence.indexOf(key);
     for (const [id,offset] of [["previous-material",-1],["next-material",1]]) {
       const link = document.getElementById(id), target = sequence[pos+offset];
@@ -311,7 +328,6 @@ window.addEventListener("hashchange", route);
 const materials = [
  ...sqlTopics.map(t=>({title:t.title,href:"#"+t.id,course:"Базы данных и SQL",kind:"Лекция"})),
  {title:"Подготовка окружения",href:"#setup",course:"Базы данных и SQL",kind:"Инструкция"},
- {title:"SQL-песочница",href:"#practice",course:"Базы данных и SQL",kind:"Практика"},
  ...javaTopics.map(t=>({title:t.title,href:"#java-"+t.id,course:"Java",kind:"Лекция"})),
  ...javaWorks.map(t=>({title:t.title,href:"#java-work-"+t.id,course:"Java",kind:t.number})),
  {title:"Распознавание цифр",href:"neural-network/lab/",course:"Нейросети",kind:"Практика"},

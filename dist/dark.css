@@ -71,9 +71,6 @@ html[data-theme="dark"] body .lesson-list .card-number{color:#b7c2bf;}
 html[data-theme="dark"] body .work-row .card-number{color:var(--accent);}
 html[data-theme="dark"] body .work-row .card-bottom{background:var(--accent);color:#ffffff;}
 html[data-theme="dark"] body #course-sidebar #java-work-links a i{color:var(--accent);}
-html[data-theme="dark"] body .practice-banner{background:#252c2d;border-color:#3e4949;color:#eceeea;}
-html[data-theme="dark"] body .practice-banner small{color:#b7c2bf;}
-html[data-theme="dark"] body .practice-banner>b{color:#a6bfed;}
 html[data-theme="dark"] body .tb-breadcrumb{background:#1e2324;color:#b7c2bf;border-color:#3e4949;}
 html[data-theme="dark"] body .tb-breadcrumb a{color:var(--accent);}
 html[data-theme="dark"] body .tb-breadcrumb>span:last-child{color:#eceeea;}
@@ -248,15 +245,6 @@ html[data-theme="dark"] body .codehilite .mh{color:#efc2a4;}
 html[data-theme="dark"] body .codehilite .sc{color:#a7ebd0;}
 html[data-theme="dark"] body.tb-legacy-material .hero h1 em,html[data-theme="dark"] body.tb-legacy-material .s-title em{color:#eceeea!important;}
 html[data-theme="dark"] body .section-link small{color:#b7c2bf;}
-html[data-theme="dark"] body.tb-legacy-material{--panel:#1e2324;--paper:#151819;--ink:#eceeea;--ink-muted:#b7c2bf;--teal:#a1f2f1;--teal-deep:#a1f2f1;--gold-soft:#392c1f;--coral:#eab3a9;--coral-soft:#392c1f;}
-html[data-theme="dark"] body .flow-card,html[data-theme="dark"] body .q-block,html[data-theme="dark"] body .q-opt{background:#1e2324;color:#eceeea;border-color:#3e4949;}
-html[data-theme="dark"] body #flow>span{background:#2b3333;color:#eceeea;}
-html[data-theme="dark"] body #flow>.lit{background:#392c1f;color:#f2d5a1;}
-html[data-theme="dark"] body .try-callout{background:#252c2d;color:#eceeea;}
-html[data-theme="dark"] body .flow-card small{color:#a1f2f1;}
-html[data-theme="dark"] body .q-opt.correct{background:#252c2d;color:#a7ebd0;border-color:#ade6c9;}
-html[data-theme="dark"] body .q-opt.wrong{background:#392c1f;color:#f0b3a3;border-color:#eab3a9;}
-html[data-theme="dark"] body .terminal h2{color:#e5edf7;}
 html[data-theme="dark"] body .codehilite .nd{color:#f2d0a1;}
 html[data-theme="dark"] body.tb-legacy-material .db-table th{color:#b7c2bf;}
 html[data-theme="dark"] body .lecture-menu a span{color:#b7c2bf;}
@@ -274,8 +262,8 @@ html[data-theme="dark"] body .admin-table-wrap,html[data-theme="dark"] body .adm
 html[data-theme="dark"] body .admin-users-table th{background:#2b3333;color:#eceeea;}
 html[data-theme="dark"] body.neural-lab{--green:#a1f2ea;--orange:#f2c1a1;--muted:#b7c2bf;--neural-node-bg:#252c2d;}
 html[data-theme="dark"] body.neural-lab button,html[data-theme="dark"] body.neural-lab select,html[data-theme="dark"] body.neural-lab input{background:#1e2324;color:#eceeea;border-color:#3e4949;}
-html[data-theme="dark"] body.neural-lab header,html[data-theme="dark"] body.neural-lab .tag,html[data-theme="dark"] body.neural-lab .contest,html[data-theme="dark"] body.neural-lab details,html[data-theme="dark"] body.neural-lab .dataset-entry>.dataset-board,html[data-theme="dark"] body.neural-lab .dataset-tile,html[data-theme="dark"] body.neural-lab .trace-flow li{background:#1e2324;color:#eceeea;border-color:#3e4949;}
-html[data-theme="dark"] body.neural-lab .builder-grid>div,html[data-theme="dark"] body.neural-lab .journey,html[data-theme="dark"] body.neural-lab .stage-note,html[data-theme="dark"] body.neural-lab .formula-box,html[data-theme="dark"] body.neural-lab .change,html[data-theme="dark"] body.neural-lab .assembly-caption,html[data-theme="dark"] body.neural-lab .contest-layers>div,html[data-theme="dark"] body.neural-lab .contest-score-grid>div,html[data-theme="dark"] body.neural-lab .contest-update>div,html[data-theme="dark"] body.neural-lab .dataset-board,html[data-theme="dark"] body.neural-lab .train-trace{background:#2b3333;color:#eceeea;border-color:#3e4949;}
+html[data-theme="dark"] body.neural-lab header,html[data-theme="dark"] body.neural-lab .tag,html[data-theme="dark"] body.neural-lab details,html[data-theme="dark"] body.neural-lab .dataset-entry>.dataset-board,html[data-theme="dark"] body.neural-lab .dataset-tile,html[data-theme="dark"] body.neural-lab .trace-flow li{background:#1e2324;color:#eceeea;border-color:#3e4949;}
+html[data-theme="dark"] body.neural-lab .builder-grid>div,html[data-theme="dark"] body.neural-lab .journey,html[data-theme="dark"] body.neural-lab .stage-note,html[data-theme="dark"] body.neural-lab .formula-box,html[data-theme="dark"] body.neural-lab .change,html[data-theme="dark"] body.neural-lab .assembly-caption,html[data-theme="dark"] body.neural-lab .dataset-board,html[data-theme="dark"] body.neural-lab .train-trace{background:#2b3333;color:#eceeea;border-color:#3e4949;}
 html[data-theme="dark"] body.neural-lab .dataset-tile small,html[data-theme="dark"] body.neural-lab .dataset-board .dataset-note{color:#b7c2bf;}
 html[data-theme="dark"] body.neural-lab .primary,html[data-theme="dark"] body.neural-lab .route button.active,html[data-theme="dark"] body.neural-lab .assembly-steps .active{background:#2457b6;color:#ffffff;border-color:#a6bfed;}
 html[data-theme="dark"] body.neural-lab button:hover{background:#253537;color:#eceeea;}
@@ -293,8 +281,6 @@ html[data-theme="dark"] body #courses .discipline-card:hover{background:#252d2d;
 html[data-theme="dark"] body .solid-button,html[data-theme="dark"] body .primary,html[data-theme="dark"] body .primary-action,html[data-theme="dark"] body .course-tabs a[aria-current],html[data-theme="dark"] body .work-row .card-bottom,html[data-theme="dark"] body .reader-sequence #next-material{background:var(--accent-strong);border-color:var(--accent-strong);color:#fff}
 html[data-theme="dark"] body .trace-controls button[data-trace-action=next],html[data-theme="dark"] body .trace-controls button[data-trace-action=play],html[data-theme="dark"] body .oop-controls button[data-oop-action=next],html[data-theme="dark"] body .oop-controls button[data-oop-action=play]{background:var(--accent-strong);border-color:var(--accent-strong);color:#fff}
 html[data-theme="dark"] body .trace-controls button:disabled,html[data-theme="dark"] body .oop-controls button:disabled{background:#262e2e;border-color:#3e4949;color:#b7c2bf}
-html[data-theme="dark"] body.tb-legacy-material{--teal:#0e7c7b;--teal-deep:#9cd9d4}
-html[data-theme="dark"] body button#run-btn:hover{background:#0a5958;color:#fff}
 
 
 }
@@ -304,3 +290,7 @@ html[data-theme="dark"] body button#run-btn:hover{background:#0a5958;color:#fff}
     background:var(--tb-action); color:var(--tb-action-ink);
   }
 }
+html[data-theme="dark"] body .work-row.lab-row .card-bottom{background:transparent;color:var(--tb-ink)}
+html[data-theme="dark"] body .work-row.lab-row .card-bottom .lab-sheet{color:var(--tb-accent-ink)}
+html[data-theme="dark"] body a.lab-start.solid-button{background:var(--tb-action);color:var(--tb-action-ink)}
+html[data-theme="dark"] body a.lab-start.solid-button:hover{background:var(--tb-action-hover);color:var(--tb-action-ink)}

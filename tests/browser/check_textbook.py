@@ -82,8 +82,11 @@ class TextbookChecks(TestCase):
         for href, return_url in (("#java-work-lab01", "#java-practice"), ("it/practice-02.html", "it/#practice")):
             with self.subTest(href=href):
                 self.page.goto(self.base + "#all-practice")
-                card = self.page.locator(f'a.work-row[href="{href}"]:visible')
-                expect(card.locator(".card-bottom")).to_have_text("Открыть задание")
+                card = self.page.locator(f':is(a.work-row,a.lab-sheet)[href="{href}"]:visible')
+                if card.evaluate("a => a.classList.contains('lab-sheet')"):
+                    expect(card).to_have_text("Открыть задание")
+                else:
+                    expect(card.locator(".card-bottom")).to_have_text("Открыть задание")
                 card.click()
                 expect(self.page).to_have_url(self.base + href)
                 self.page.get_by_role("link", name="К практическим работам", exact=True).click()
@@ -258,31 +261,28 @@ class TextbookChecks(TestCase):
         self.page.clock.fast_forward(200)
         expect(self.page.locator("#search-panel")).to_be_hidden()
 
-    def test_practice_works_with_browser_storage_blocked(self):
+    def test_sql_legacy_link_with_browser_storage_blocked(self):
         errors = []
         self.page.on("pageerror", lambda error: errors.append(str(error)))
         self.page.add_init_script("""for (const key of ['localStorage', 'sessionStorage']) {
             Object.defineProperty(window, key, {get() {throw new DOMException('Blocked', 'SecurityError')}});
         }""")
-        self.page.goto(self.base + "practice.html")
-        self.page.locator("#run-btn").click()
-        expect(self.page.locator("#result-table tbody tr")).to_have_count(3)
-        self.page.locator(".q-opt[data-correct=true]").first.click()
-        expect(self.page.locator("#progress-label")).to_have_text("Прогресс урока: 2 / 3")
-        for command in ["sqlite3 --version", "sqlite3 college.db", ".databases", ".quit"]:
-            self.page.locator("#command").fill(command)
-            self.page.locator("#command").press("Enter")
-        expect(self.page.locator("#command")).to_have_value("")
+        self.page.goto(self.base + "practice.html#quiz")
+        expect(self.page).to_have_url(self.base + "#home")
+        expect(self.page.locator("#home")).to_be_visible()
+        expect(self.page.locator("#sql-topic-cards .topic-card")).to_have_count(5)
         self.assertEqual(errors, [])
 
-    def test_practice_displays_all_result_sets(self):
-        self.page.goto(self.base + "practice.html")
-        self.page.locator("#sql-input").fill("SELECT 11 AS first; SELECT 22 AS second;")
-        self.page.locator("#run-btn").click()
-        tables = self.page.locator("#result-wrap table")
-        expect(tables).to_have_count(2)
-        expect(tables.nth(0).locator("tbody td").last).to_have_text("11")
-        expect(tables.nth(1).locator("tbody td").last).to_have_text("22")
+    def test_sql_legacy_hash_opens_overview_without_stale_links(self):
+        self.page.goto(self.base + "#practice")
+        expect(self.page).to_have_url(self.base + "#home")
+        expect(self.page.locator('#home a[href="#setup"]')).to_be_visible()
+        expect(self.page.locator('a[href="#practice"], [data-topic-route="#practice"]')).to_have_count(0)
+        self.page.locator('#home a[href="#01"]').first.click()
+        expect(self.page.locator("#reader-practice")).to_be_hidden()
+        self.page.goto(self.base + "#java-arrays")
+        expect(self.page.locator("#reader-practice")).to_be_visible()
+        expect(self.page.locator("#reader-practice")).to_have_attribute("href", "#java-practice")
 
     def test_reader_preserves_position_inside_sql_lecture(self):
         self.page.goto(self.base + "#04")

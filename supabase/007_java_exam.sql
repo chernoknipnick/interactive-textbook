@@ -132,7 +132,9 @@ begin
     if not found then raise exception 'stale exam state' using errcode='40001'; end if;
   end loop;
   if updated_room is not null then
-    update textbook_private.java_room set version=version+1,state=updated_room;
+    update textbook_private.java_room set version=version+1,state=updated_room
+      where singleton=true and version=room_version;
+    if not found then raise exception 'stale room state' using errcode='40001'; end if;
   end if;
   return true;
 end; $$;
