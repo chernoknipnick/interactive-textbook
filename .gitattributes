@@ -1,0 +1,2 @@
+# The browser JVM files are distributed byte-for-byte according to their SHA-256 manifest.
+labs/java-practice/browser-runtime/* -text -diff

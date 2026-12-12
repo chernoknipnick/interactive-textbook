@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Java-практикум · ЛР1 и ЛР2</title>
+  <meta name="description" content="Выполняй задания ЛР1 и ЛР2 по Java, запускай Main.java и проверяй результаты в браузере.">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <script src="../theme-preference.js"></script>
+  <link rel="stylesheet" href="./student.css">
+  <script defer src="./config.js"></script>
+  <script defer src="./checks.js"></script>
+  <script defer src="./editor.js"></script>
+  <script defer src="./runner.js"></script>
+  <script defer src="./student.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <a class="back" href="../#java">← К курсу Java</a>
+      <h1>Java-практикум</h1>
+      <p>Пиши и проверяй код на своём устройстве. Черновики и отметки о проверке сохраняются в этой вкладке.</p>
+    </header>
+    <noscript>Для редактора и запуска Java включи JavaScript в браузере.</noscript>
+    <section class="task panel" aria-labelledby="taskTitle">
+      <div class="task-picker">
+        <div class="labs" role="group" aria-label="Лабораторная работа">
+          <button type="button" data-lab="1" aria-pressed="true" aria-label="ЛР1. Типы данных и операции">ЛР1</button>
+          <button type="button" data-lab="2" aria-pressed="false" aria-label="ЛР2. Условия и циклы">ЛР2</button>
+        </div>
+        <label class="picker-label" for="exercisePicker">Задание</label>
+        <select id="exercisePicker" disabled></select>
+      </div>
+      <div class="details">
+        <p id="step" class="step"></p>
+        <h2 id="taskTitle">Загрузка задания…</h2>
+        <p id="instruction"></p>
+        <div class="resources">
+          <a id="labSource" href="../#java-work-lab01">Открыть текст ЛР1</a>
+          <button type="button" id="hint">Показать подсказку</button>
+        </div>
+        <p id="hintText" class="hint" role="status" hidden></p>
+        <details id="examples"><summary>Примеры ввода и вывода</summary>
+          <table><thead><tr><th scope="col">Ввод</th><th scope="col">Вывод</th></tr></thead><tbody id="exampleRows"></tbody></table>
+        </details>
+      </div>
+    </section>
+    <section id="editorPane" class="editor panel" aria-labelledby="editorTitle">
+      <div class="bar"><h2 id="editorTitle">Main.java</h2>
+        <div class="editor-tools"><button type="button" id="format" hidden>Форматировать</button><button type="button" id="expand" aria-pressed="false">На весь экран</button></div>
+      </div>
+      <div id="code" hidden></div>
+      <textarea id="plainCode" aria-label="Код Java, Main.java" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+    </section>
+    <section class="console panel" aria-labelledby="consoleTitle">
+      <h2 id="consoleTitle">Консоль</h2>
+      <div id="inputPanel" hidden><label for="stdin">Входные данные</label><textarea id="stdin" rows="2" maxlength="1024" spellcheck="false"></textarea></div>
+      <div class="actions">
+        <button type="button" id="run" class="primary" disabled>Запустить код</button>
+        <button type="button" id="check" disabled>Проверить решение</button>
+      </div>
+      <p class="note">При первом запуске браузер загрузит среду Java 21 (около 23 МБ).</p>
+      <h3>Вывод программы</h3>
+      <pre id="stdout" role="status">Здесь появится результат запуска.</pre>
+      <div id="checkPanel" hidden><h3>Проверка задания</h3><pre id="checkResult" role="status"></pre></div>
+      <fieldset id="boundary" hidden><legend>Входит ли число 10 в диапазон [10; 20]?</legend>
+        <button type="button" value="yes">Да</button> <button type="button" value="no">Нет</button>
+        <p id="boundaryHint" role="status"></p>
+      </fieldset>
+      <button type="button" id="nextTask" hidden>Следующее задание →</button>
+    </section>
+    <footer><a href="../#java-practice">К практическим работам</a><span><a href="./runtime/THIRD_PARTY_LICENSES.txt">Лицензии Java-среды</a> · <a href="./vendor/LICENSE">Monaco Editor</a></span></footer>
+  </main>
+</body>
+</html>

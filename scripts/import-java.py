@@ -154,6 +154,8 @@ for i,(slug,number,title,relative,related) in enumerate(works):
         body=re.sub(r'</h1>',lambda match:match[0]+practice_visual.read_text(encoding='utf-8'),body,count=1)
     body=re.sub(r'</h1>',lambda match:match[0]+legend(),body,count=1)
     related_links=''.join('<a target="_top" href="../#java-'+t+'">'+html.escape(next(x[2] for x in topics if x[0]==t))+'</a>' for t in related)
+    if slug in {'lab01','lab02'}:
+        related_links += '<!-- student-java-practice -->'
     previous=f'<a target="_top" href="../#java-work-{works[i-1][0]}">← {html.escape(works[i-1][1])}</a>' if i else '<a target="_top" href="../#java-practice">К практическим работам</a>'
     following=f'<a target="_top" href="../#java-work-{works[i+1][0]}">{html.escape(works[i+1][1])} →</a>' if i+1<len(works) else '<a target="_top" href="../#java-practice">К практическим работам</a>'
     page=f'''<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{number}. {html.escape(title)} · Java</title><link rel="stylesheet" href="lecture.css?v=5"></head><body><main><div class="eyebrow">JAVA / ПРАКТИКА / {number} · ЗАДАНИЕ СТУДЕНТУ</div><div class="tools"><button id="outline-toggle" aria-expanded="false" aria-controls="outline">Содержание работы ↓</button><span>Авторские материалы из Obsidian</span></div><nav id="outline" hidden aria-label="Содержание работы"></nav><div class="related"><strong>Повторить перед работой</strong>{related_links}</div><article>{body}</article><footer>{previous}{following}</footer></main><script src="lecture.js?v=3"></script></body></html>'''
