@@ -300,4 +300,4 @@ function rosterError() {
   by("status").textContent="Не удалось загрузить группы. Нажмите «Обновить кабинет».";
 }
 
-export {open, reset, setRoster, rosterError};
+export {open, reset, setRoster, rosterError, stop};

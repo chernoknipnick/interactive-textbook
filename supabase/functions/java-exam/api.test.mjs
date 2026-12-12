@@ -28,7 +28,8 @@ test("Five independent groups, 25 learners, teacher rights and personal limits",
   assert.throws(()=>request(u,"/start",{ack:true}),{status:403});
   admin("/schedule",{group:"Г0",startsAt:1100,endsAt:2000});
   assert.throws(()=>admin("/launch",{group:"Г0"}),{status:409});
-  assert.throws(()=>admin("/unschedule",{group:"Г0"}),{status:409});
+  assert.deepEqual(admin("/unschedule",{group:"Г0"}).schedules,[]);
+  assert.throws(()=>admin("/launch",{group:"Г0"}),{status:404});
   for(let i=0;i<5;i++) open("Г"+i);
   assert.throws(()=>admin("/schedule",{group:"extra",startsAt:1000,endsAt:2100}),{status:409});
   assert.throws(()=>admin("/unschedule",{group:"Г3"}),{status:409});
@@ -86,4 +87,42 @@ test("Draft, heartbeat, swap limits, autograde and manual review preserve privac
     assert.equal(key in state.attempt,false);
   assert.equal(state.closedAt,1400);
   assert.equal("schedules" in state,false);
+});
+
+test("Removing the only unstarted slot leaves issue closed, even for approved users",()=>{
+  const {room,users,request,admin}=fixture(), u=users[0];
+  admin("/schedule",{group:u.group,startsAt:1000,endsAt:5000});
+  admin("/group",{login:u.login,previous:u.group,group:u.group});
+  const removed=admin("/unschedule",{group:u.group});
+  assert.deepEqual(room.schedules,[]);
+  assert.equal(removed.scheduled,true);
+  assert.equal(request(u,"/state").schedule,null);
+  assert.throws(()=>request(u,"/start",{ack:true}),{status:409});
+  assert.equal(u.attempt,null);
+  admin("/schedule",{group:u.group,startsAt:1000,endsAt:5000});
+  assert.throws(()=>request(u,"/start",{ack:true}),{status:409});
+  admin("/launch",{group:u.group});
+  assert.throws(()=>admin("/unschedule",{group:u.group}),{status:409});
+});
+
+test("Replacement boundary, stale extension and exact expiry retain the last server draft",()=>{
+  const {users,request,admin,open}=fixture(),u=users[0];
+  open(u.group);
+  const a=request(u,"/start",{ack:true});
+  assert.throws(()=>request(u,"/swap",{id:a.id,rev:0},a.deadline-300000),{status:409});
+  assert.equal(u.attempt.history.length,0);
+  admin("/extend",{id:a.id,deadline:a.deadline,minutes:1},a.deadline-299999);
+  request(u,"/swap",{id:a.id,rev:0},a.deadline-299998);
+  const after=request(u,"/state",undefined,a.deadline-299997).attempt;
+  assert.equal(after.deadline,a.deadline+60000-300000);
+  assert.equal(after.swaps,1);
+  assert.throws(()=>admin("/extend",{id:a.id,deadline:a.deadline,minutes:1},a.deadline-299996),{status:409});
+  const draft={id:a.id,rev:after.rev,answers:["one","",""]};
+  assert.throws(()=>request(u,"/submit",draft,after.deadline-2),{status:400});
+  request(u,"/save",draft,after.deadline-1);
+  assert.throws(()=>request(u,"/submit",{...draft,rev:after.rev+1,answers:["one","two","three"]},after.deadline),{status:409});
+  const done=request(u,"/state",undefined,after.deadline).attempt;
+  assert.equal(done.finished,after.deadline);
+  assert.equal(done.expired,true);
+  assert.deepEqual(done.answers,draft.answers);
 });

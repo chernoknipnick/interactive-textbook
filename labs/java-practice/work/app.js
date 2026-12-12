@@ -24,7 +24,7 @@ async function student() {
   if(task) free.searchParams.set("task",task.id);
   for (const id of ["freePractice","freeChoice","freeGate"]) $(id).href=free.href;
   if(window.textbookConfig?.javaPilot!==true && window.textbookConfig?.javaPractice?.enabled!==true) {
-    $("gateStatus").textContent="Сдача в журнал пока закрыта. Все задания можно решать и проверять без записи.";
+    $("gateStatus").textContent="Сдача в журнал пока закрыта. После входа можно тренироваться без записи.";
     $("signIn").classList.remove("primary");
     $("freeGate").className="btn primary";
     return;
@@ -35,8 +35,9 @@ async function student() {
   }
   const accountId=await window.javaPilot.identify();
   if(!accountId) {
-    $("signIn").textContent="Войти в кабинет";
-    $("gateStatus").textContent="Для сдачи работы войди в подтверждённый аккаунт и вступи в группу. Решать без записи можно и без входа.";
+    $("signIn").href="../account/?work="+encodeURIComponent(task.id);
+    $("signIn").textContent="Войти или зарегистрироваться";
+    $("gateStatus").textContent="Для выполнения ЛР нужен вход. Для сдачи дополнительно нужны группа и допуск преподавателя.";
     return;
   }
   const prefix="textbook-java-work/"+accountId+"/";
@@ -59,8 +60,9 @@ async function student() {
   picker.disabled=false;
   picker.onchange=()=>location.assign(taskUrl(picker.value));
   document.title=task.title+" · Сдача ЛР"+task.lab+" · Java";
+  const index=tasks.indexOf(task);
+  const following=tasks[index+1];
   if(task) {
-    const index=tasks.indexOf(task);
     document.querySelector("#student h1").textContent=task.title;
     document.querySelector("#student .eyebrow").textContent="ЛР"+task.lab+" · Вариант 1 · Задание "+task.number+" · Шаг "+(index+1)+" из "+tasks.length;
     $("instruction").textContent=task.instruction;
@@ -79,7 +81,10 @@ async function student() {
     $("inputPanel").hidden=!task.readsInput;
     $("inputPanel").parentElement.classList.toggle("output-only",!task.readsInput);
     $("stdin").value=examples[0][0];
-    if(tasks[index+1]) $("nextTask").href=taskUrl(tasks[index+1].id);
+    if(following) {
+      $("nextTask").href=taskUrl(following.id);
+      if(following.lab!==task.lab) $("nextTask").textContent="Перейти к ЛР"+following.lab+" →";
+    }
   }
   const host=$("code"), state=$("saveState");
   $("student").hidden=false;
@@ -213,11 +218,34 @@ async function student() {
       painting=true;
       try {model.setValue(last);diagnostics();} finally {painting=false;}
     }
+    function showVerified() {
+      const status=$("checkStatus");
+      status.hidden=false;
+      status.dataset.state="pass";
+      status.textContent=following
+        ? "Проверка пройдена. Работа ещё не сдана.\nНажми «Сдать решение». После отправки появится кнопка перехода к следующему заданию."
+        : "Проверка пройдена. Работа ещё не сдана.\nНажми «Сдать решение», чтобы отправить последнее задание преподавателю.";
+    }
+    function showSubmitted() {
+      const status=$("checkStatus");
+      status.hidden=false;
+      status.dataset.state="pass";
+      status.textContent=following
+        ? "Работа сдана. Дальше — ЛР"+following.lab+", шаг "+(index+2)+" из "+tasks.length+".\n«"+following.title+"»"
+        : "Последнее задание ЛР"+task.lab+" сдано.\nПреподаватель получил решение. Можно вернуться к списку работ.";
+    }
+    function focusAction(button) {
+      button.focus({preventScroll:true});
+      $("solutionActions").scrollIntoView({block:"nearest"});
+    }
     function controls() {
       const unsent=item && !item.submitted;
       const active=unsent && !item.finished;
       picker.disabled=busy;
-      $("nextTask").hidden=!item?.submitted || !$("nextTask").hasAttribute("href");
+      $("solutionActions").hidden=!item;
+      $("student").toggleAttribute("data-submitted",Boolean(item?.submitted));
+      $("nextTask").hidden=!item?.submitted || !following;
+      $("finishTasks").hidden=!item?.submitted || Boolean(following);
       editor.updateOptions({readOnly:!active || busy});
       $("pause").hidden=!active;
       $("pause").disabled=busy;
@@ -225,7 +253,6 @@ async function student() {
       $("checkSolution").hidden=!active || verified;
       $("checkSolution").disabled=busy;
       $("submit").hidden=!unsent || (!verified && !item.finished);
-      $("submit").classList.add("primary");
       $("submit").textContent=item?.finished ? "Повторить отправку" : "Сдать решение";
       $("submit").disabled=busy;
       $("formatCode").disabled=!active || busy;
@@ -305,11 +332,12 @@ async function student() {
       }
       const status=$("checkStatus");
       status.hidden=true;
-      if(item.submitted && item.events.at(-1)?.checked===true) {
-        status.hidden=false;status.dataset.state="pass";status.textContent="Верно! Все проверки пройдены. Работа сдана.";
-      } else if(verified && !item.finished) {
-        status.hidden=false;status.dataset.state="pass";status.textContent="Проверка пройдена. Нажми «Сдать решение», когда будешь готов.";
-      }
+      if(item.submitted) showSubmitted();
+      else if(item.finished) {
+        status.hidden=false;
+        status.dataset.state="retry";
+        status.textContent="Решение осталось в этом браузере. Нажми «Повторить отправку», чтобы сдать его в журнал.";
+      } else if(verified) showVerified();
       state.textContent=item.submitted?finalStatus:item.finished?"Проверка пройдена. Работа сохранена и ожидает подтверждения журнала.":"Черновик восстановлен.";
       if(pending.length) await flush();
       if(adaptiveRoute) await adaptiveRoute.open(id);
@@ -386,7 +414,7 @@ async function student() {
         state.textContent="Запуск или сохранение не завершены. Можно повторить.";
       } finally {busy=false;controls();$("run").textContent="▶ Запустить код · F5";}
     };
-    async function checkOrSubmit(submitNow) {
+    async function checkOrSubmit(submitNow, fromButton=false) {
       if(busy || !item || item.submitted || (submitNow && !verified && !item.finished)) return;
       sealing=submitNow;
       busy=true;controls();
@@ -421,12 +449,9 @@ async function student() {
           ensureCurrent();
           record("result",{ok:true,output:"Все проверки задания пройдены.",checked:true});
           await flush();
-          if(!submitNow) {
-            ensureCurrent();
-            status.dataset.state="pass";
-            status.textContent="Проверка пройдена. Нажми «Сдать решение», когда будешь готов.";
-            return;
-          }
+          ensureCurrent();
+          showVerified();
+          return;
         }
         if(!item.finished) {
           // Runs and hints after a successful check are legitimate timeline events.
@@ -441,8 +466,7 @@ async function student() {
         status.textContent="Проверка пройдена. Отправляем работу в журнал…";
         const result=await api("/api/attempts/"+item.id+"/submit",{base:rev,events:[]});
         item.submitted=result.submitted;
-        status.dataset.state="pass";
-        status.textContent=$("nextTask").hasAttribute("href") ? "Верно! Работа сдана. Можно перейти к следующему заданию." : "Верно! Вы завершили последнее задание.";
+        showSubmitted();
         if(release) {release();release=null;}
         localStorage.removeItem(prefix+item.id);
         state.textContent=finalStatus;
@@ -455,11 +479,12 @@ async function student() {
       }
       finally {
         busy=false;sealing=false;controls();
-        if(!submitNow && verified && !$("submit").hidden) $("submit").focus();
+        if(fromButton && item.submitted) focusAction($(following ? "nextTask" : "finishTasks"));
+        else if(fromButton && verified && !$("submit").hidden) focusAction($("submit"));
       }
     }
-    $("checkSolution").onclick=()=>checkOrSubmit(false);
-    $("submit").onclick=()=>checkOrSubmit(true);
+    $("checkSolution").onclick=()=>checkOrSubmit(false,true);
+    $("submit").onclick=()=>checkOrSubmit(true,true);
     setInterval(()=>{if(item && !item.submitted && pending.length) flush().catch(()=>state.textContent="Не удалось сохранить черновик. Не закрывай вкладку.");},10000);
     busy=true;
     if (!previous) {
@@ -484,8 +509,8 @@ async function student() {
         if(localStorage.getItem(activeKey)===item.id) localStorage.removeItem(activeKey);
         if(release){release();release=null;}
         localStorage.removeItem(prefix+item.id);
-        const status=$("checkStatus");status.hidden=false;status.dataset.state="pass";
-        status.textContent="Верно! Работа сдана.";state.textContent=finalStatus;controls();
+        showSubmitted();
+        state.textContent=finalStatus;controls();
       });
       window.addEventListener("java-work-pending",({detail})=>{
         if(item?.id!==detail.id || item.submitted) return;

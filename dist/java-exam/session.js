@@ -36,7 +36,7 @@
       if(!/^\/[a-z]+$/.test(path))throw Error();
       const session=(await client.auth.getSession()).data.session;
       if(!session||session.user.id!==owner){location.replace(account);throw Error();}
-      const response=await fetch(endpoint+path,{...options,cache:"no-store",credentials:"omit",
+      const response=await fetch(endpoint+path,{signal:AbortSignal.timeout(20000),...options,cache:"no-store",credentials:"omit",
         redirect:"error",referrerPolicy:"no-referrer",headers:{
           "Content-Type":"application/json",apikey:config.publishableKey,
           Authorization:"Bearer "+session.access_token
@@ -47,7 +47,7 @@
     const res=await window.examRequest("/eligibility");
     if(!res.ok){message("Доступ не подтверждён. Повторите вход через кабинет.");return;}
     const info=await res.json();
-    if(teacher?info.admin!==true:(!info.admitted||info.admin||info.closed)){
+    if(teacher?info.admin!==true:(!info.admitted||info.admin||(info.closed && !info.completed))){
       message("Сверьте допуск и расписание в кабинете.");return;
     }
     window.leaveExam=async()=>{
@@ -55,7 +55,7 @@
       location.replace(account);
     };
     document.getElementById("entry").hidden=true;
-    const main=document.createElement("script");main.src="app.js";
+    const main=document.createElement("script");main.src="app.js?v=46";
     main.onerror=()=>message("Не удалось загрузить экзамен. Проверьте подключение и обновите страницу.");
     document.head.append(main);
   }

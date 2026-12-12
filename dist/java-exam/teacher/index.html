@@ -16,6 +16,7 @@
     <div>Java<small>Пульт преподавателя</small></div>
   </div>
   <nav id="controls" hidden aria-label="Экзамен">
+    <a class="to-account" href="../../account/#overview">← В кабинет</a>
     <button id="deskTab" aria-pressed="true" aria-controls="desk">Группа <span id="navAlerts" hidden></span></button>
     <button id="journalTab" aria-pressed="false" aria-controls="journal">Сданные работы</button>
     <button id="exit">Выйти</button>
@@ -35,19 +36,18 @@
     </button>
     <button id="finish" class="danger" hidden>Завершить для группы</button>
   </div>
-  <p class="rules" id="startRules">Задайте расписание, подтвердите допуск и выберите группу. У каждого 90 минут с получения билета и две замены по −5 минут.</p>
+  <p class="rules" id="startRules">Выберите группу и укажите начало выдачи билетов.</p>
   <details id="scheduleBox">
-    <summary>Расписание групп <span id="scheduleCount"></span></summary>
-    <p>До пяти групп. Время московское. Для каждой группы задайте интервал выдачи. В начале занятия выберите группу и вручную начните экзамен. После конца выдачи студенты с билетами продолжают работу.</p>
+    <summary>Создать экзамен · расписание групп <span id="scheduleCount"></span></summary>
     <form id="scheduleForm">
       <label>Группа<input id="scheduleGroup" list="knownGroups" placeholder="Например, КСП 242" required maxlength="40" autocomplete="off"></label>
-      <label>Начало выдачи · МСК<input id="scheduleStart" type="datetime-local" required></label>
-      <label>Конец выдачи · МСК<input id="scheduleEnd" type="datetime-local" required></label>
-      <button id="scheduleSave">Сохранить расписание</button>
+      <label>Начало · МСК<input id="scheduleStart" type="datetime-local" required max="9999-12-30T23:59"></label>
+      <div class="schedule-time">Выдача до <output id="scheduleEnd" for="scheduleStart">+90 мин</output></div>
+      <button id="scheduleSave">Создать экзамен</button>
     </form>
     <div id="scheduleError" role="alert"></div>
+    <p>В выбранное время нажмите «Начать экзамен». На получение билета есть 90 минут. На решение у каждого свои 90 минут с момента выдачи, две замены по −5 минут.</p>
     <div id="scheduleList"></div>
-    <p>После сохранения первого интервала билеты выдаются только по расписанию и после подтверждения допуска. Сначала создайте расписание.</p>
   </details>
   <div class="tools">
   <div class="counts" role="group" aria-label="Фильтр по состоянию">
@@ -84,7 +84,7 @@
   </section>
   <p id="empty" hidden></p>
   <details class="guide"><summary>Как читать сигналы и добавить время</summary>
-    <p>Нажмите на название группы рядом с логином, чтобы исправить её или подтвердить допуск. Без расписания запуск и завершение действуют на все группы, по расписанию — только на выбранную. Нажмите на карточку активного студента или «+ Время» в таблице. Для сданной работы откроются ответы.</p>
+    <p>Нажмите на группу рядом с логином, чтобы исправить её или подтвердить допуск. Запуск и завершение действуют только на выбранную группу. Чтобы продлить время, нажмите на карточку студента или «+ Время» в таблице. Для сданной работы откроются ответы.</p>
     <p>Сигналы появляются, когда нет сообщений со страницы 20 секунд, вкладка скрыта, замечено не менее трёх скрытий или за пять минут до конца остались пустые поля. Возможны сбой сети, свёрнутое окно или блокировка устройства. Эти наблюдения не доказывают списывание и не меняют баллы.</p>
     <p>После сдачи проверьте неполные ответы и спорные результаты автоматической проверки. Сохраните оценку в журнале, чтобы снять сигнал по работе. «Ответы» показывает число заполненных полей из трёх.</p>
   </details>
@@ -133,6 +133,7 @@
 </dialog>
 <div id="journal" hidden>
 <h1>Сданные работы</h1>
+<p class="review-guidance">До сохранения преподавателем оценка предварительная. Проверьте теорию и объяснение своими словами. Совпадение терминов не гарантирует верный смысл.</p>
 <div class="bar"><button id="export" class="secondary">Скачать ответы JSON</button></div>
 <p id="status" role="status"></p>
 <p>Выгрузка включает сданные ответы без логинов. Проверьте текст на личные данные перед передачей.</p>

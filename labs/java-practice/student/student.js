@@ -1,5 +1,7 @@
 (() => {
   "use strict";
+  const access = window.practiceAccess;
+  if (!access?.owner || !access.active()) return;
   const el = id => document.getElementById(id);
   const tasks = window.studentConfig?.exercises || [];
   if (!tasks.length) {
@@ -8,7 +10,7 @@
     return;
   }
   const drafts = new Map();
-  const storageKey = id => "java-lr-student-v1/" + id;
+  const storageKey = id => "java-lr-student-v2/" + access.owner + "/" + id;
   const picker = el("exercisePicker");
   let task;
   let editor;
@@ -42,11 +44,32 @@
       option.textContent = item.title + (draftFor(item).passed ? " ✓" : "");
     }
   }
-  function next() { return tasks[tasks.indexOf(task) + 1]; }
+  function next() {
+    const remaining = tasks.filter(item => item.lab === task.lab && !draftFor(item).passed);
+    return remaining.find(item => tasks.indexOf(item) > tasks.indexOf(task)) || remaining[0] ||
+      tasks.find(item => item.lab > task.lab && !draftFor(item).passed) ||
+      tasks.find(item => !draftFor(item).passed);
+  }
   function showNext() {
+    const passed = draftFor(task).passed;
+    el("continuePanel").hidden = !passed;
+    el("outcome").classList.toggle("passed", passed);
+    if (!passed) {
+      el("nextTask").hidden = el("finishLabs").hidden = true;
+      return;
+    }
     const after = next();
-    el("nextTask").hidden = !draftFor(task).passed || !after;
-    if (after) el("nextTask").textContent = after.lab === task.lab ? "Следующее задание →" : "Перейти к ЛР" + after.lab + " →";
+    el("nextTask").hidden = !after;
+    el("finishLabs").hidden = Boolean(after);
+    if (!after) {
+      el("nextTitle").textContent = "Ты прошёл все задания ЛР1 и ЛР2 в этой вкладке.";
+      return;
+    }
+    const lab = tasks.filter(item => item.lab === after.lab);
+    const step = lab.indexOf(after) + 1;
+    el("nextTitle").textContent = "ЛР" + after.lab + " · Шаг " + step + " из " + lab.length + " — " + after.title;
+    el("nextTask").textContent = after.lab !== task.lab ? "Перейти к ЛР" + after.lab + " →"
+      : (tasks.indexOf(after) < tasks.indexOf(task) ? "К пропущенному заданию →" : "Следующее задание →");
   }
   function showCheck(message, kind = "") {
     el("checkPanel").hidden = !message;
@@ -63,7 +86,7 @@
     draft.passed = false;
     save();
     if (wasPassed) updateProgress();
-    el("nextTask").hidden = true;
+    showNext();
     el("boundary").hidden = true;
     if (!busy) showCheck("");
   }
@@ -82,7 +105,7 @@
     picker.value = task.id;
     el("taskTitle").textContent = task.title;
     el("instruction").textContent = task.id === "lr1-int"
-      ? "Под редактором нажми «Запустить код». В консоли появится 7. В Main.java замени 7 в строке int value = 7; на другое целое число, например 12. Запусти код ещё раз и нажми «Проверить решение»."
+      ? "Нажми «Запустить код». В консоли появится 7. В Main.java замени 7 в строке int value = 7; на другое целое число, например 12. Нажми «Проверить решение». Если всё верно, под результатом появится кнопка «Следующее задание»."
       : task.instruction;
     const link = el("labSource");
     link.href = "../#java-work-lab" + String(task.lab).padStart(2, "0");
@@ -112,6 +135,7 @@
     changingTask = false;
     const url = new URL(location.href);
     url.searchParams.set("task", task.id);
+    url.hash = "";
     history.replaceState(null, "", url);
   }
   function setBusy(value) {
@@ -123,10 +147,12 @@
     editor?.updateOptions({readOnly: value});
   }
   async function run(check) {
-    if (busy) return;
+    if (busy || !access.active()) return;
     const code = source();
     setBusy(true);
+    let advance = false;
     try {
+      if (!await access.ensureAccount() || !access.active()) return;
       if (!window.studentJava?.run) throw Error("Не удалось загрузить среду Java. Обнови страницу и попробуй снова.");
       if (check) {
         const draft = draftFor(task);
@@ -135,20 +161,27 @@
         showNext();
         updateProgress();
         el("boundary").hidden = true;
-        await javaChecks.check(task.id, code, window.studentJava.run, message => showCheck(message));
+        await javaChecks.check(task.id, code, (program, input) => {
+          if (!access.active()) throw Error("Сеанс завершён.");
+          return window.studentJava.run(program, input);
+        }, message => { if (access.active()) showCheck(message); });
+        if (!access.active()) return;
         draft.passed = true;
         save();
         updateProgress();
-        showCheck(next() ? "Все проверки пройдены. Можно переходить дальше." : "Все проверки этого задания пройдены.", "passed");
+        showCheck("✓ Верно! Задание пройдено.", "passed");
         showNext();
+        advance = true;
       } else {
         el("stdout").dataset.result = "";
         el("stdout").textContent = "Подготовка Java и запуск…";
         const result = await window.studentJava.run(code, el("stdin").value);
+        if (!access.active()) return;
         el("stdout").dataset.result = result.ok ? "" : "error";
         el("stdout").textContent = result.output || (result.ok ? "Программа завершилась без вывода." : "Не удалось выполнить программу.");
       }
     } catch (error) {
+      if (!access.active()) return;
       const message = error.message || String(error);
       if (check) {
         showCheck(message, "error");
@@ -160,7 +193,14 @@
         el("stdout").dataset.result = "error";
         el("stdout").textContent = message;
       }
-    } finally { setBusy(false); }
+    } finally {
+      if (access.active()) setBusy(false);
+    }
+    if (advance && !document.hidden) {
+      const target = el(next() ? "nextTask" : "finishLabs");
+      target.focus({preventScroll:true});
+      el("outcome").scrollIntoView({block:"nearest"});
+    }
   }
   function expand(value) {
     el("editorPane").classList.toggle("expanded", value);
@@ -199,7 +239,12 @@
   el("run").onclick = () => run(false);
   el("check").onclick = () => run(true);
   el("nextTask").onclick = () => {
-    if (next()) { openTask(next()); el("taskTitle").scrollIntoView(); picker.focus({preventScroll:true}); }
+    const after = next();
+    if (!busy && draftFor(task).passed && after) {
+      openTask(after);
+      el("taskTitle").focus({preventScroll:true});
+      document.querySelector(".task").scrollIntoView({block:"start"});
+    }
   };
   el("plainCode").oninput = updateDraft;
   el("plainCode").onkeydown = event => {

@@ -56,14 +56,30 @@ body:has(.expanded) { overflow:hidden; }
 .actions { margin:14px 0 5px; }
 .note { font-size:.92rem; color:var(--muted); }
 .console pre { margin:0; padding:12px; background:var(--page); border-radius:8px; white-space:pre-wrap; overflow-wrap:anywhere; font:1rem/1.5 Consolas,monospace; }
-.console [data-result="passed"] { border-left:3px solid var(--success); }
+.task {scroll-margin-top:12px}
+#outcome.passed {
+  display:grid;grid-template-columns: minmax(0,1fr) auto;gap:4px 20px;align-items:center;
+  padding:18px;border:1px solid var(--success);border-radius:12px;
+  background:color-mix(in srgb,var(--success) 7%,var(--panel));scroll-margin-block:24px;
+}
+.console [data-result="passed"] {padding:0;background:transparent;color:var(--success);font:700 1.18rem/1.4 "Segoe UI",Arial,sans-serif}
+#continuePanel {display:contents}
+#nextTitle {grid-column:1;overflow-wrap:anywhere}
+#nextTask, #finishLabs {
+  grid-column:2;grid-row:1 / span 2;display:inline-flex;align-items:center;justify-content:center;
+  min-height:52px;padding:12px 20px;border:0;border-radius:9px;
+  background:var(--success);color:var(--panel);text-align:center;text-decoration:none;font-size:1.04rem;font-weight:700;
+}
+#nextTask:enabled:hover, #finishLabs:hover {background:var(--success);text-decoration:underline;text-underline-offset:4px}
 .console [data-result="error"] { border-left:3px solid var(--error); }
-#nextTask, fieldset { margin:14px 0 0; }
+fieldset { margin:14px 0 0; }
 fieldset { min-width:0; border:1px solid var(--line); border-radius:8px; padding:12px; }
 fieldset legend { padding:0 4px; font-weight:600; }
 #boundaryHint:not(:empty) { margin-top:8px; }
 footer { color:var(--muted); font-size:.94rem; justify-content:space-between; }
 @media (max-width:640px) {
+  #outcome.passed {display:flex;flex-direction:column;align-items:stretch;padding:14px}
+  #nextTask,#finishLabs {margin-top:10px;width:100%}
   main { width:calc(100% - 20px); padding-top:12px; }
   .task-picker { display:grid; grid-template-columns:auto 1fr; gap:8px; }
   .labs { grid-column:1/-1; }

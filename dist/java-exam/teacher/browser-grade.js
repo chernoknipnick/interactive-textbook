@@ -25,15 +25,25 @@
     const keywords = terms(key.theory), count = matches(keywords, answers[0]);
     const first = count / Math.max(1,keywords.size) >= .45 ? 2 : count>=2 ? 1 : 0;
     const trace = lines(answers[1].trim()), expected = lines(key.expected);
+    // A student can explain the last output line after a separator. Keep the
+    // output exact: 80, 8.0 and 8 0 are all different from the expected 8.
+    const last = expected.length - 1;
+    const finalLine = trace[last]?.trim();
+    if (expected[last] && finalLine?.startsWith(expected[last]) &&
+        expected.slice(0,last).every((line,i)=>line===trace[i]?.trim())) {
+      const suffix = finalLine.slice(expected[last].length);
+      const note = /^(?:\s*(?:[—–:;]|\/\/)\s*|\s*[-.,]\s+|\s+(?=\())(.+)$/u.exec(suffix)?.[1];
+      if (note && /\p{L}/u.test(note)) trace.splice(last,1,expected[last],note);
+    }
     const output = expected.every((line,i)=>line===trace[i]?.trim());
     const why = terms(key.why), hits = matches(why,trace.slice(expected.length).join("\n"));
     const second = Number(output) + (hits>=Math.max(2,why.size*.45) ? 2 : Number(hits>=1));
     return {
       points:[first,second],
       reasons:[
-        "Совпали основы "+count+" из "+keywords.size+" значимых слов ключа. Проверьте смысл и пример.",
+        "Предварительно совпали основы "+count+" из "+keywords.size+" значимых слов. Преподавателю нужно проверить смысл ответа и пример.",
         (output?"Вывод совпал. ":"Проверьте точность вывода и переносы строк. ")+
-          "Совпадений в объяснении: "+hits+" из "+why.size+". Сверьте ход вычислений."
+          "Объяснение оценено предварительно по совпадениям слов ("+hits+" из "+why.size+"). Преподавателю нужно проверить ход вычислений."
       ]
     };
   }

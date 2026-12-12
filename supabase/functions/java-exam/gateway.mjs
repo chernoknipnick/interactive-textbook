@@ -21,6 +21,7 @@ export function processRequest(snapshot,method,path,body,now,{tickets,keys,start
     const s=room.schedules.find(x=>x.group===user.group);
     const inProgress=!!user.attempt&&user.attempt.finished==null;
     return {login:user.login,group:user.group,admin:false,admitted:!!s&&user.approved===true,
+      completed:user.attempt?.finished!=null,
       startsAt:iso(s?.startsAt),endsAt:iso(s?.endsAt),opened:s?.openedAt!=null,inProgress,
       closed:s?.closedAt!=null||user.attempt?.finished!=null||(!inProgress&&s&&now>=s.endsAt)||false};
   }
@@ -62,8 +63,13 @@ export async function exchange({read,write,method,path,body,materials}){
     const before=current.rows.map(r=>JSON.stringify(r.state));
     const previous=JSON.stringify(current.room);
     const out=processRequest(current,method,path,body,Date.now(),materials);
-    const patches=current.rows.filter((r,i)=>JSON.stringify(r.state)!==before[i]);
     const updated_room=previous===JSON.stringify(current.room)?null:current.room;
+    // Include waiting students in the same version check as their group's closure.
+    // If a ticket was issued after this read, retry against the newly started attempt.
+    const closing=path==="/finish" && updated_room?.schedules.find(s=>
+      s.openedAt===body.openedAt && s.group===body.group.trim().replace(/\s+/gu," ") && s.closedAt!=null);
+    const patches=current.rows.filter((r,i)=>JSON.stringify(r.state)!==before[i] ||
+      (closing && !r.state.attempt && r.state.group===closing.group));
     if((!patches.length&&!updated_room)||await write({room_version:current.version,updated_room,patches}))return out;
   }
   fail(409,"Состояние изменилось. Обновите список.");

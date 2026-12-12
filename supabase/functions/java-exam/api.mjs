@@ -155,8 +155,10 @@ function studentAction({user:u,room,now,path,body:b,tickets,starters}) {
   if(!Array.isArray(b.answers) || b.answers.length!==3
     || !b.answers.every(x=>typeof x==="string" && x.length<=16000)) bad("Проверьте три поля ответа.");
   if(path==="/submit" && !b.answers.every(x=>x.trim())) bad("Заполните все три ответа перед сдачей.");
-  if(!Number.isSafeInteger(b.rev) || (a.rev!==b.rev && !same))
+  if(!Number.isSafeInteger(b.rev) || b.rev<0 || b.rev>a.rev || (a.rev!==b.rev && !same))
     conflict("На сервере другая версия. Скопируйте свой текст и обновите страницу.");
+  // A retry after a lost response must not invalidate a newer edit in flight.
+  if(path==="/save" && same && b.rev<a.rev) return output();
   Object.assign(a,{answers:b.answers.slice(),rev:a.rev+1,lastSave:now});
   if(path==="/submit") a.finished=now;
   return output();
@@ -179,7 +181,6 @@ function scheduleAction(path,b,room,now) {
   if(!s) fail(404,"Группа не найдена в расписании.");
   if(path==="/unschedule") {
     if(s.openedAt!=null) conflict("Нельзя удалить начатую сессию.");
-    if(list.length<=1) conflict("Сначала добавьте новую группу.");
     list.splice(list.indexOf(s),1);
   } else if(path==="/launch") {
     if(!inWindow(s,now) || s.closedAt!=null) conflict("Сейчас запуск группы недоступен.");
@@ -192,7 +193,14 @@ function scheduleAction(path,b,room,now) {
 
 function grade(a,b,now) {
   if(!isDone(a) || b.rev!==a.gradeRev) conflict("Обновите журнал и проверьте баллы.");
-  if(b.retry===true && a.auto?.error) { a.auto=null; return false; }
+  // A duplicated or outdated retry must never turn into a manual grade.
+  if(b.retry!==undefined && typeof b.retry!=="boolean") bad("Проверьте действие с оценкой.");
+  if(b.retry===true) {
+    if(a.manual || !a.auto?.error) conflict("Обновите журнал и проверьте состояние автопроверки.");
+    a.auto=null;
+    a.gradeRev++;
+    return false;
+  }
   const {points,override=null,comment=""}=b;
   if(!Array.isArray(points) || points.length!==3 ||
     !points.every((value,i)=>typeof value==="number" && Number.isInteger(value*2) &&

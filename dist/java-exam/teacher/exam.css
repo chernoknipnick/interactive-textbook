@@ -177,7 +177,18 @@ dialog [role=alert]{color:var(--alert);font-weight:600}
 #scheduleBox{margin:10px 0;border-radius:10px;background:var(--card);border:1px solid var(--line);padding:10px 16px}
 #scheduleCount{font-weight:500;color:var(--soft);margin-left:10px}
 #scheduleBox p{font-size:15px;color:var(--soft);margin:10px 0}
-#scheduleForm{display:grid;grid-template-columns:minmax(135px,1fr) repeat(2,minmax(230px,1.3fr)) auto;align-items:end;gap:12px}
+#scheduleForm{display:grid;grid-template-columns:minmax(145px,1fr) minmax(245px,1.25fr) minmax(140px,.8fr) auto;align-items:end;gap:14px;margin-top:12px}
+#scheduleBox[open]{padding:16px 20px;border-color:var(--accent)}
+#scheduleBox summary{cursor:pointer;min-height:40px;font-size:19px;font-weight:650}
+.schedule-time{font-size:15px;color:var(--soft)}
+#scheduleEnd{display:flex;align-items:center;min-height:44px;margin-top:4px;padding:8px 12px;color:var(--ink);font-weight:700;font-size:17px;border-radius:7px;background:var(--bg)}
+#scheduleSave{min-height:46px}
+.to-account{color:var(--accent);font-weight:600;min-height:44px;display:inline-flex;align-items:center;padding:4px 8px}
+.review-guidance{color:var(--ink);border-inline-start:4px solid var(--accent);background:var(--card);padding:12px 16px}
+.teacher #entry a{color:var(--accent)}
+.teacher nav#controls{flex-wrap:wrap}
+.teacher nav#controls button{white-space:normal}
+#scheduleForm input[type=datetime-local]{max-width:100%;width:100%;display:block}
 #scheduleForm input{min-width:0;margin:4px 0 0;padding:8px;min-height:44px}
 #scheduleForm label{font-size:15px;min-width:0}
 #scheduleList>div{display:grid;grid-template-columns:minmax(90px,1fr) 290px minmax(140px,1fr) 290px;align-items:center;font-size:15px;gap:8px;border-top:1px solid var(--line);padding:7px 0;overflow-wrap:anywhere}

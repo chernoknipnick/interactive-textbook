@@ -8,21 +8,41 @@ args=parser.parse_args()
 server=create_server()
 threading.Thread(target=server.serve_forever,daemon=True).start()
 base="http://127.0.0.1:"+str(server.server_port)
+def staff_view(page, view):
+    link = page.locator(f'#staff-nav a[href="#{view}"]')
+    link.click()
+    expect(link).to_have_attribute('aria-current', 'page')
+    expect(page.locator('#account-home')).to_have_attribute('data-view', view)
+
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe',headless=True)
     ctx=browser.new_context(viewport={'width':1440,'height':1000},reduced_motion='reduce')
     page=ctx.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(base+'/account/')
+    expect(page.locator('#staff-home')).to_be_visible()
+    expect(page.locator('#admin-section')).to_be_hidden()
+    expect(page.locator('#profile-form')).to_be_hidden()
+    staff_view(page, 'stats-view')
+    expect(page.locator('#admin-section')).to_be_visible()
+    expect(page.locator('#staff-home')).to_be_hidden()
     expect(page.locator('#admin-metrics dd').first).to_have_text('31')
     assert page.evaluate("__accountTest.calls.filter(x=>x==='getUser').length")==1
+    expect(page.locator('#feedback-section')).to_be_hidden()
+    staff_view(page, 'ideas-view')
+    expect(page.locator('#feedback-section')).to_be_visible()
+    expect(page.locator('#feedback-section')).to_have_attribute('open','')
+    expect(page.locator('#admin-section')).to_be_hidden()
+    page.locator('#feedback-section summary').click()
     expect(page.locator('#feedback-section')).not_to_have_attribute('open','')
     page.locator('#feedback-section summary').click()
+    staff_view(page, 'stats-view')
     page.locator('#admin-users-section summary').click()
     expect(page.locator('#admin-users tr')).to_have_count(25)
     assert page.locator('#admin-users img').count()==0
     page.locator('#admin-next').click();expect(page.locator('#admin-users tr')).to_have_count(6)
     page.locator('#admin-search input').fill('student30@');page.locator('#admin-search button').click()
     expect(page.locator('#admin-users tr')).to_have_count(1)
+    staff_view(page, 'profile')
     page.locator('#profile-form input').fill('Несохранённое имя')
     page.evaluate("window.hiddenMutations=0;new MutationObserver(ms=>{for(const m of ms)if(m.target.hidden)hiddenMutations++}).observe(document.getElementById('dashboard'),{attributes:true,attributeFilter:['hidden']});window.beforeCalls=__accountTest.calls.length;")
     # Same auth events emitted by Supabase on window/tab refocus and rotation.
@@ -41,11 +61,14 @@ with sync_playwright() as p:
         page.evaluate('(theme)=>textbookTheme.apply(theme,true)',theme)
         if args.axe:
             page.add_script_tag(path=str(args.axe.resolve()))
-            violations=page.evaluate("async()=>{let r=await axe.run(document,{runOnly:{type:'rule',values:['color-contrast']}});return r.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}))}")
-            reports.append({'theme':theme,'violations':violations})
-        for width in [320,390,768,1440]:
-            page.set_viewport_size({'width':width,'height':1000})
-            assert page.evaluate('document.documentElement.scrollWidth')<=width,(theme,width)
+        for view in ['overview','groups-view','labs-view','ideas-view','profile','stats-view']:
+            staff_view(page, view)
+            if args.axe:
+                violations=page.evaluate("async()=>{let r=await axe.run(document,{runOnly:{type:'rule',values:['color-contrast']}});return r.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}))}")
+                reports.append({'theme':theme,'view':view,'violations':violations})
+            for width in [320,390,768,1440]:
+                page.set_viewport_size({'width':width,'height':1000})
+                assert page.evaluate('document.documentElement.scrollWidth')<=width,(theme,view,width)
 
 
     assert not any(r['violations'] for r in reports),reports
@@ -65,6 +88,8 @@ with sync_playwright() as p:
     page.evaluate("__accountTest.emit('SIGNED_IN',{id:'teacher-other',email:'teacher@example.test',user_metadata:{full_name:'Другой преподаватель'}})")
     expect(page.locator('#dashboard')).to_be_visible();expect(page.locator('#admin-section')).to_be_hidden()
     expect(page.locator('#teacher-section')).to_be_hidden()
+    expect(page.locator('#staff-nav')).to_be_hidden()
+    expect(page.locator('#profile-form')).to_be_visible()
     expect(page.locator('#feedback-section')).to_be_hidden()
     assert page.locator('#admin-metrics dd').count()==0
     page.evaluate("__accountTest.emit('SIGNED_OUT',null)")
@@ -73,6 +98,7 @@ with sync_playwright() as p:
     page.locator('#auth-form [name=email]').fill('admin@example.test')
     page.locator('#auth-form [name=password]').fill('local-fixture-password')
     page.locator('#auth-submit').click()
+    staff_view(page, 'stats-view')
     expect(page.locator('#admin-section')).to_be_visible()
     assert page.evaluate("__accountTest.calls.filter(c=>c==='getUser').length")==before+1
     page.evaluate("__accountTest.emit('PASSWORD_RECOVERY')")
@@ -92,11 +118,14 @@ with sync_playwright() as p:
     paced.wait_for_function("__accountTest.calls.includes('getUser') && __accountTest.calls.includes('textbook_profiles')")
     assert paced.evaluate("__accountTest.lastAuthToken === 'fixture-token'")
     paced.evaluate("__accountTest.holds.getUser = false")
-    expect(paced.locator('#profile-form')).to_be_visible()
+    staff_view(paced, 'groups-view')
+    expect(paced.locator('#groups')).to_be_visible()
     expect(paced.locator('#groups')).to_contain_text('Загружаем группы')
     paced.evaluate("__accountTest.holds.textbook_groups = false")
     expect(paced.locator('#groups')).to_contain_text('Создай первую группу')
+    staff_view(paced, 'stats-view')
     expect(paced.locator('#admin-metrics dd').first).to_have_text('31')
+    staff_view(paced, 'profile')
     field=paced.locator('#profile-form input')
     field.fill('Черновик имени')
     paced.evaluate("__accountTest.holds.getUser = true")
@@ -127,8 +156,9 @@ with sync_playwright() as p:
     paced.evaluate("__accountTest.failStats = false")
     paced.locator('#account-refresh').click()
     expect(paced.locator('#notice')).to_have_text('Кабинет обновлён.')
-    expect(paced.locator('#feedback-list select')).to_have_count(1)
-    paced.locator('#feedback-section summary').click()
+    staff_view(paced, 'ideas-view')
+    expect(paced.locator('#feedback-section')).to_have_attribute('open','')
+    expect(paced.locator('#feedback-list select')).to_be_visible()
     paced.evaluate("__accountTest.holds.textbook_feedback = true; __accountTest.holds.save_feedback = true")
     paced.clock.fast_forward(95_000)
     paced.evaluate("window.dispatchEvent(new Event('focus'))")
@@ -143,6 +173,7 @@ with sync_playwright() as p:
     expect(paced.locator('#notice')).to_have_text('Состояние предложения сохранено.')
     expect(paced.locator('#feedback-list select')).to_have_value('done')
 
+    staff_view(paced, 'stats-view')
     paced.locator('#admin-users-section summary').click()
     expect(paced.locator('#admin-page')).to_have_text('1 / 2')
     paced.locator('#admin-next').click()
@@ -159,6 +190,7 @@ with sync_playwright() as p:
     expect(paced.locator('#admin-page')).to_have_text('1 / 2')
 
     paced.evaluate("__accountTest.holds.textbook_create_group = true")
+    staff_view(paced, 'groups-view')
     group_name=paced.locator('#group-form input')
     group_name.fill('Группа первого аккаунта')
     paced.locator('#group-form button').click()
@@ -168,6 +200,7 @@ with sync_playwright() as p:
     expect(paced.locator('#account-email')).to_have_text('next@example.test')
     expect(group_name).to_have_value('')
     expect(paced.locator('#teacher-section')).to_be_hidden()
+    expect(paced.locator('#staff-nav')).to_be_hidden()
     new_profile = paced.locator('#profile-form input')
     new_profile.fill('Черновик нового аккаунта')
     paced.evaluate("__accountTest.holds.textbook_create_group = false")

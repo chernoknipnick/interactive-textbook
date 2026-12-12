@@ -8,6 +8,15 @@ const retry = document.getElementById("account-retry");
 const refreshOverlay = document.getElementById("account-refresh-overlay");
 const refreshButton = document.getElementById("account-refresh");
 const authForm = document.getElementById("auth-form");
+// Only known internal lab routes can receive a post-login return.
+const labReturn = (() => {
+  const params = new URLSearchParams(location.search);
+  const key = params.has("work") ? "work" : "practice";
+  const id = params.get(key);
+  if (!/^lr[12]-[a-z]{1,24}$/.test(id)) return null;
+  return {lab:id[2], query:"?" + key + "=" + id,
+    href:"../java-lab/" + (key === "work" ? "work/" : "") + "?task=" + id};
+})();
 let mode = "login";
 let currentUser = null;
 let teacher = false;
@@ -50,7 +59,7 @@ async function connectPractice(isTeacher, version, groupsTask, background) {
   const current = () => version === refreshVersion && teacher === isTeacher && !dashboard.hidden;
   try {
     if (isTeacher) {
-      const module = await import("./java-journal.js");
+      const module = await import("./java-journal.js?v=46");
       if (!current()) return;
       journal = module;
       practiceStatus.hidden = true;
@@ -180,9 +189,13 @@ function setMode(next) {
 }
 
 async function renderGroup(user, isTeacher, group, version, roster) {
-  const card = node("section", null, "card group-card");
-  const heading = node("div", null, "group-head");
-  heading.append(node("h3", group.name));
+  const card = node(isTeacher ? "details" : "section", null, "card group-card");
+  const heading = node(isTeacher ? "summary" : "div", null, "group-head");
+  if (isTeacher) {
+    card.id = "staff-group-" + group.id;
+    card.open = document.getElementById(card.id)?.open ?? false;
+  }
+  heading.append(node(isTeacher ? "strong" : "h3", group.name));
   card.append(heading);
   if (isTeacher) {
     const [codeResult, membersResult] = await Promise.all([
@@ -243,7 +256,7 @@ async function renderGroup(user, isTeacher, group, version, roster) {
     });
     card.append(rename);
 
-    heading.append(node("span", members.length + " участников", "badge"));
+    heading.append(node("span", "Участников · " + members.length, "badge"));
     if (members.length) {
       const profiles = checked(await client.from("textbook_profiles")
         .select("user_id,full_name").in("user_id", members.map(member => member.user_id)));
@@ -280,7 +293,9 @@ async function renderGroup(user, isTeacher, group, version, roster) {
         body.append(row);
       }
       table.append(body);
-      card.append(table);
+      const wrap = node("div", null, "admin-table-wrap");
+      wrap.append(table);
+      card.append(wrap);
     } else {
       card.append(node("p", "Передай код студентам. После вступления они появятся здесь.", "muted"));
     }
@@ -409,6 +424,7 @@ async function loadFeedback(version = refreshVersion) {
 }
 
 function resetAccount() {
+  setStaffMode(false, false);
   resetPractice();
   window.textbookExam.reset();
   ++refreshVersion;
@@ -448,7 +464,48 @@ function showSignedOut() {
   authSession = null;
   loading.hidden = true;
   authSection.hidden = false;
-  document.getElementById("intro").textContent = "Войди, чтобы открыть профиль и свои учебные группы.";
+  document.getElementById("intro").textContent = labReturn
+    ? "Чтобы выполнить ЛР" + labReturn.lab + ", войди или зарегистрируйся. После входа откроется выбранное задание."
+    : "Войди, чтобы открыть профиль и свои учебные группы.";
+  const reading = document.getElementById("lab-reading");
+  reading.hidden = !labReturn;
+  if (labReturn) {
+    document.getElementById("account-title").textContent = "Вход в ЛР" + labReturn.lab + " · Java";
+    reading.href = "../#java-work-lab0" + labReturn.lab;
+  }
+}
+
+const staffNav = document.getElementById("staff-nav");
+const home = document.getElementById("account-home");
+function staffRoute() {
+  if (staffNav.hidden || location.hash === "#java-exam") return;
+  const links = [...staffNav.querySelectorAll("a")];
+  const active = links.find(link => link.hash === location.hash) || links[0];
+  const view = active.hash.slice(1);
+  for (const link of links) {
+    if (active === link) link.setAttribute("aria-current","page");
+    else link.removeAttribute("aria-current");
+  }
+  const changed = home.dataset.view !== view;
+  home.dataset.view = view;
+  document.getElementById("staff-home").hidden = view !== "overview";
+  document.getElementById("account-title").textContent = view === "overview" ? "Кабинет преподавателя" : active.textContent;
+  if (changed && view === "ideas-view") document.getElementById("feedback-section").open = true;
+  if (changed && view !== "labs-view") journal?.stop();
+  if (changed) window.scrollTo(0,0);
+}
+window.addEventListener("hashchange", staffRoute);
+function setStaffMode(enabled, allowed) {
+  staffNav.hidden = !enabled;
+  document.getElementById("staff-exam").hidden = !(enabled && allowed);
+  document.getElementById("staff-closed").hidden = !enabled || allowed;
+  document.body.classList.toggle("staff", enabled);
+  if (enabled) staffRoute();
+  else {
+    document.getElementById("staff-home").hidden = true;
+    delete home.dataset.view;
+    document.getElementById("account-title").textContent = "Личный кабинет";
+  }
 }
 
 function describeAccount(isTeacher, isAdmin) {
@@ -492,6 +549,10 @@ async function loadAccount(identity, version, background) {
       showSignedOut();
       return false;
     }
+    if (labReturn && !user.is_anonymous && user.email_confirmed_at && !location.hash.startsWith("#java-exam")) {
+      location.replace(labReturn.href);
+      return true;
+    }
     currentUser = user;
     let profile = checked(profileResult);
     const isTeacher = checked(rolesResult).length > 0;
@@ -511,6 +572,7 @@ async function loadAccount(identity, version, background) {
     }
     if (!allowed || teacher !== isTeacher) resetPractice();
     teacher = isTeacher;
+    setStaffMode(isTeacher, allowed && Boolean(pilot || config.javaExam?.api));
     describeAccount(teacher, !document.getElementById("admin-section").hidden);
     document.getElementById("account-email").textContent = user.email || "";
     const name = document.getElementById("profile-form").elements.full_name;
@@ -645,7 +707,7 @@ authForm.addEventListener("submit", event => {
         email, password,
         options: {
           data: {full_name: authForm.elements.full_name.value.trim()},
-          emailRedirectTo: new URL("./", location.href).href
+          emailRedirectTo: new URL("./" + (labReturn?.query || ""), location.href).href
         }
       }));
       authForm.elements.password.value = "";

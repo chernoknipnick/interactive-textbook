@@ -140,7 +140,7 @@ test("Window end blocks new tickets, deadline persists on next read, grading ret
   assert.equal((await call("teacher","/state")).attempts[0].auto.error.includes("secret"),false);
   await call("teacher","/grade",{id:a.id,rev:0,retry:true});
   assert.equal((await call("teacher","/pending")).job.id,a.id);
-  await call("teacher","/grade",{id:a.id,rev:0,points:[1,3,4],override:3});
+  await call("teacher","/grade",{id:a.id,rev:1,points:[1,3,4],override:3});
   await call("teacher","/auto",{id:a.id,auto:result});
   const graded=(await call("teacher","/state")).attempts[0];
   assert.equal(graded.manual.mark,3);
@@ -179,4 +179,70 @@ test("Admin read projections match the full snapshot without rewriting reduced r
   await assert.rejects(projected("/desk",rows,{method:"POST"}),{status:403});
   await assert.rejects(projected("/desk",rows,{path:"/state"}),{status:403});
   await assert.rejects(projected("/desk",rows,{read:()=>({admin:false,projection:"/desk",now,rows})}),{status:403});
+});
+
+test("Retry never stores the form's default zeros, even if a second click races the first",async()=>{
+  const {call,open,write,db}=fixture();
+  await open();
+  const {id}=await call("one","/start",{ack:true});
+  await call("one","/submit",{id,rev:0,answers});
+  const retry={id,rev:0,retry:true,points:[0,0,0],comment:""};
+  await assert.rejects(call("teacher","/grade",retry),{status:409});
+  await call("teacher","/auto",{id,auto:{error:"unavailable"}});
+  let first=true;
+  await assert.rejects(call("teacher","/grade",retry,async patch=>{
+    if(first){ first=false; await call("teacher","/grade",retry); }
+    return write(patch);
+  }),{status:409});
+  const a=db.rows[0].state.attempt;
+  assert.equal(a.gradeRev,1);
+  assert.equal(a.manual,null);
+  assert.equal(a.auto,null);
+  assert.equal((await call("teacher","/pending")).job.id,id);
+  await assert.rejects(call("teacher","/grade",{...retry,rev:1}),{status:409});
+  await call("teacher","/auto",{id,auto:{error:"failed again"}});
+  await call("teacher","/grade",{id,rev:1,points:[2,3,5],override:4});
+  await assert.rejects(call("teacher","/grade",{...retry,rev:2}),{status:409});
+  const saved=(await call("teacher","/state")).attempts[0];
+  assert.equal(saved.manual.mark,4);
+  assert.equal(saved.gradeRev,2);
+  assert.equal((await call("teacher","/pending")).job,null);
+});
+
+test("Lost save and submit responses do not duplicate revisions or a finished attempt",async()=>{
+  const {call,open,writes}=fixture();
+  await open();
+  const {id}=await call("one","/start",{ack:true});
+  assert.equal((await call("one","/eligibility")).completed,false);
+  const payload={id,answers,rev:0};
+  const saved=await call("one","/save",payload);
+  const before=writes.length;
+  assert.equal((await call("one","/save",payload)).rev,saved.rev);
+  assert.equal(writes.length,before);
+  await assert.rejects(call("one","/save",{...payload,rev:saved.rev+1}),{status:409});
+  const updated={id,rev:saved.rev,answers:["edited",...answers.slice(1)]};
+  const done=await call("one","/submit",updated);
+  const repeat=await call("one","/submit",updated);
+  assert.equal(done.finished,repeat.finished);
+  assert.equal(writes.length,before+1);
+  assert.equal((await call("one","/eligibility")).completed,true);
+  assert.equal((await call("two","/eligibility")).completed,false);
+});
+
+test("A ticket issued during group closure is included in the retried close",async()=>{
+  const {call,open,write,db}=fixture();
+  await open();
+  const {group,openedAt}=db.room.schedules[0];
+  let tries=0;
+  const closed=await call("teacher","/finish",{group,openedAt},async patch=>{
+    if(!tries++) await call("one","/start",{ack:true});
+    return write(patch);
+  });
+  assert.equal(tries,2);
+  assert.equal(closed.students.find(s=>s.login==="one").forced,true);
+  assert.equal(db.rows[0].state.attempt.finished,db.room.schedules[0].closedAt);
+  assert.equal(db.rows[1].state.attempt,null);
+  assert.equal((await call("one","/eligibility")).completed,true);
+  assert.equal((await call("two","/eligibility")).completed,false);
+  await assert.rejects(call("two","/start",{ack:true}),{status:409});
 });

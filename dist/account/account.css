@@ -196,3 +196,53 @@ body .account-disclosure>summary{display:flex;align-items:center;gap:14px;cursor
 #java-practice-status{margin:0 0 16px}
 .java-journal td,.java-journal th{overflow-wrap:anywhere}
 .java-journal .journal-members td:last-child,.java-journal .journal-members th:last-child{white-space:normal}
+
+/* Preserve the student dashboard, keep one teaching task in view at a time. */
+.staff #intro,.staff #student-exam-entry,
+.staff #account-home:not([data-view="labs-view"]) :is(#java-practice-status,#java-journal,#java-free-start),
+.staff #account-home:not([data-view="stats-view"]) #admin-section,
+.staff #account-home:not([data-view="ideas-view"]) #feedback-section,
+.staff #account-home:not([data-view="groups-view"]) :is(#teacher-section,.groups-section),
+.staff #account-home:not([data-view="profile"]) :is(#profile-panel,#course-panel),
+.staff #account-home:not([data-view="profile"],[data-view="groups-view"]) .account-profile-grid {display:none!important}
+.staff .account-profile-grid{grid-template-columns:1fr}
+.staff .page-heading{grid-column:1/-1;margin:0}
+.staff .dashboard-top{margin:0 0 12px}
+.staff .dashboard-actions button{background:transparent}
+.staff #account-home{display:flex;flex-direction:column;min-width:0}
+.staff #account-home>*{min-width:0}
+.staff #java-free-start{order:2}
+.staff #staff-nav,.staff-shortcuts{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
+.staff #staff-nav{padding:5px;border:1px solid var(--tb-line);background:var(--tb-recess);border-radius:12px;margin:0 0 20px;gap:4px}
+.staff #staff-nav a{min-height:44px;text-align:center;padding:8px 12px;text-decoration:none;flex:auto;font-weight:600;color:var(--tb-ink);border-radius:8px}
+.staff #staff-nav a:hover,.staff .staff-actions a:hover{color:var(--tb-accent-ink);background:var(--tb-accent-wash)}
+.staff #staff-nav a[aria-current]{background:var(--tb-action);color:var(--tb-action-ink)}
+.staff #staff-home{background:transparent;border:0;padding:0}
+.staff #staff-exam{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:18px 28px;background:var(--tb-accent-wash);border:1px solid var(--tb-line);border-radius:14px;padding:clamp(16px,3vw,28px)}
+.staff #staff-exam h2{margin-bottom:8px;font-size:clamp(24px,3vw,30px)}
+.staff #staff-exam p{max-width:60ch;margin:0;color:var(--tb-ink)}
+.staff #staff-exam .staff-shortcuts{grid-column:1/-1;padding-top:12px;border-top:1px solid var(--tb-line);gap:4px 24px}
+.staff #staff-exam .staff-shortcuts a{display:inline-flex;align-items:center;min-height:44px;color:var(--tb-accent-ink);font-weight:600}
+.staff .staff-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
+.staff .staff-actions a{padding:20px;border:1px solid var(--tb-line);background:var(--tb-overlay);color:var(--tb-ink);border-radius:12px;text-decoration:none}
+.staff .staff-actions b{font-size:21px}
+.staff .staff-actions b:after{content:"→";float:right;color:var(--tb-accent-ink)}
+.staff .staff-actions span{display:block;color:var(--tb-muted);margin-top:5px;line-height:1.55}
+.staff .group-card{padding:14px 20px;margin:0 0 12px}
+.staff .group-card summary{min-height:44px;margin:0;cursor:pointer;overflow-wrap:anywhere;gap:12px}
+.staff .group-card summary:after{content:"⌄";color:var(--tb-accent-ink);font-size:22px}
+.staff .group-card[open] summary:after{transform:rotate(180deg)}
+.staff .group-card summary strong{margin-right:auto;font-size:20px}
+.staff .groups-section{margin:4px 0}
+.staff .group-card .admin-table-wrap{margin-top:16px}
+.staff #account-home a:focus-visible,.staff .group-card summary:focus-visible{outline:3px solid var(--tb-focus);outline-offset:3px}
+@media(max-width:760px){
+  .staff .staff-actions,.staff #staff-exam{grid-template-columns:1fr}
+  .staff .staff-actions{gap:10px}
+  .staff .staff-actions a{padding:14px 16px}
+  .staff #staff-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .staff #staff-nav a{padding-inline:3px;font-size:15px;overflow-wrap:anywhere}
+  .staff .group-card{padding:12px}
+  .staff .group-card summary{flex-wrap:wrap;gap:6px}
+  .staff-shortcuts{width:100%}
+}

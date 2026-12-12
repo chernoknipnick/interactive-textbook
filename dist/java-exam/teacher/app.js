@@ -1,6 +1,15 @@
 "use strict";
 const $ = id => document.getElementById(id);
-let attempts = [], item, sessionActive=true;
+let attempts = [], item, sessionActive=true, grading=false, dirtyGrade=false;
+const initialView=new URLSearchParams(location.search).get("view");
+function discardGrade(){
+  if(grading || (dirtyGrade && !confirm("Изменения оценки и комментария не сохранены. Продолжить без сохранения?")))return false;
+  dirtyGrade=false;
+  return true;
+}
+window.addEventListener("beforeunload",event=>{
+  if(dirtyGrade||grading){event.preventDefault();event.returnValue=true;}
+});
 const node=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n;};
 function preview(){
   const [a,b,c]=[...$("marks").querySelectorAll("input")].map(f=>Number(f.value));
@@ -11,9 +20,9 @@ function preview(){
 function scores(){
   const auto=item.auto, manual=item.manual;
   $("grading").hidden=!auto&&!manual;
-  $("retry").hidden=!auto?.error;
+  $("retry").hidden=!!manual||!auto?.error;
   $("saved").textContent=manual?" Сохранено":"";
-  $("hint").textContent=auto?.error||(auto?"Автопроверка · "+auto.points.join(" + ")+" · оценка "+auto.mark+". Сверьте смысл ответов. Для зачёта нужно 5 из 10 и минимум 2 за код.":"Идёт проверка Java…");
+  $("hint").textContent=auto?.error||(auto?"Предварительно · "+auto.points.join(" + ")+" · оценка "+auto.mark+". Теория и объяснение проверены по совпадениям слов. Сверьте смысл с ключом, затем сохраните оценку.":"Идёт проверка Java…");
   $("marks").replaceChildren();
   [2,3,5].forEach((max,i)=>{
     const label=node("label",["Теория","Разбор","Код"][i]+" / "+max);
@@ -28,12 +37,13 @@ function scores(){
   $("history").replaceChildren(node("summary","Заменённые билеты · "+item.swaps));
   item.history.forEach(h=>$("history").append(node("pre","Билет "+h.ticket+" · "+time(h.at)+String.fromCharCode(10)+h.answers.join(String.fromCharCode(10)))));
 }
-const time = value => new Date(value).toLocaleString("ru-RU");
+const time = value => new Date(value).toLocaleString("ru-RU",{timeZone:"Europe/Moscow"});
 function duration(ms) {
   const s = Math.floor(ms/1000);
   return s>=60 ? Math.floor(s/60)+" мин "+s%60+" с" : s+" с";
 }
 function show() {
+  dirtyGrade=false;
   item = attempts.find(a=>a.id===Number($("attempts").value));
   $("review").hidden=!item;
   if (!item) return;
@@ -76,7 +86,7 @@ function show() {
   $("hidden-time").textContent=duration(item.hidden); $("unknown").textContent=duration(item.unknown);
 }
 async function refresh(target){
-  if($("journal").hidden) return;
+  if($("journal").hidden || dirtyGrade) return;
   const selected=String(target??$("attempts").value);
   const seq=++reviewSeq;
 
@@ -85,45 +95,70 @@ async function refresh(target){
     const response=await window.examRequest("/state",{});
     if(!response.ok) throw Error();
     const data=await response.json();
-    if(seq!==reviewSeq || $("journal").hidden) return;
+    if(seq!==reviewSeq || $("journal").hidden || dirtyGrade) return;
     attempts=data.attempts;
     $("attempts").replaceChildren();
-    attempts.forEach(a=>$("attempts").add(new Option((a.sample?"Пример · "+a.sample:(a.owner||"Участник")+" № "+a.id)+" · "+a.ticket.title,a.id)));
+    attempts.forEach(a=>$("attempts").add(new Option([
+      a.manual?"Оценено":a.auto?"Проверить":"В очереди",a.ownerGroup,a.sample||a.owner||"Участник",
+      "Билет № "+a.ticket.id+" · "+a.ticket.title
+    ].filter(Boolean).join(" · "),a.id)));
     if(attempts.some(a=>a.id===Number(selected))) $("attempts").value=selected;
     $("status").textContent=attempts.length ? "Сдано работ: "+attempts.length : "Пока нет сданных работ. После сдачи билета нажмите «Обновить».";
     show();
   } catch {$("status").textContent="Проверьте подключение и доступ к пульту.";}
 }
-$("attempts").onchange=show; $("refresh").onclick=()=>refresh();
-$("exit").onclick=()=>window.leaveExam();
-$("grading").oninput=()=>{preview();$("saved").textContent=" Не сохранено";};
+$("attempts").onchange=()=>{
+  if(!discardGrade()){if(item)$("attempts").value=String(item.id);return;}
+  ++reviewSeq;
+  show();
+};
+$("refresh").onclick=()=>{if(discardGrade())refresh();};
+$("exit").onclick=()=>{if(discardGrade())window.leaveExam();};
+$("grading").oninput=()=>{dirtyGrade=true;preview();$("saved").textContent=" Не сохранено";};
 async function submitGrade(retry){
+  if(grading || !item || (retry && (!item.auto?.error || item.manual || !discardGrade())))return;
+  grading=true;
+  ++reviewSeq;
   const current=item;
+  const controls=document.querySelectorAll("#grading :is(input,textarea,select,button), #attempts, #refresh, #retry, #deskTab, #exit");
+  controls.forEach(c=>c.disabled=true);
+  $("saved").textContent=" Сохраняем…";
   try{
     const response=await window.examRequest("/grade",{method:"POST",body:JSON.stringify({
       id:current.id,rev:current.gradeRev,retry,points:[...$("marks").querySelectorAll("input")].map(f=>Number(f.value)),
       override:Number($("mark").value)||null,comment:$("comment").value
     })});
+    if(response.status===409){
+      $("saved").textContent=" Работа уже изменилась. Скопируйте свой комментарий и обновите журнал.";
+      return;
+    }
     if(!response.ok)throw Error();
-    await refresh();poll();
-  }catch{$("saved").textContent=" Не сохранено. Обновите журнал и проверьте доступ.";}
+    dirtyGrade=false;
+    $("saved").textContent=retry?" В очереди на проверку":" Сохранено";
+    await refresh(current.id);poll();
+  }catch{$("saved").textContent=" Нет подтверждения. Сверьте работу перед повторной отправкой.";}
+  finally{grading=false;controls.forEach(c=>c.disabled=false);}
 }
 $("grading").onsubmit=e=>{e.preventDefault();submitGrade(false);};
 $("retry").onclick=()=>submitGrade(true);
 $("export").onclick=async()=>{
+  $("export").disabled=true;
+  try{
   const response=await window.examRequest("/state",{});
   if(!response.ok){$("status").textContent="Войдите снова.";return;}
   const data=(await response.json()).attempts.map(({id,sample,ticket,answers,auto,manual,expired,forced,extraMinutes,history})=>({id,sample,ticket,answers,auto,manual,expired,forced,extraMinutes,history}));
   const link=document.createElement("a");
   link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
   link.download="java-exam.json";link.click();setTimeout(()=>URL.revokeObjectURL(link.href),10000);
+  }catch{$("status").textContent="Не удалось скачать работы. Проверьте соединение и повторите выгрузку.";}
+  finally{$("export").disabled=false;}
 };
 
 // Live dashboard: only summaries are polled. An open review keeps its own draft.
 let reviewSeq=0, snapshot=null, receivedAt=0, filter="all", pollTimer, fetching=false, busy=false;
 let mode=sessionStorage.deskMode, selectedAttempt, flashTimer, connected=false;
 const filterButtons=[...document.querySelectorAll("[data-filter]")];
-const clockText=t=>new Date(t).toLocaleTimeString("ru-RU",{hour12:false});
+const clockText=t=>new Date(t).toLocaleTimeString("ru-RU",{hour12:false,timeZone:"Europe/Moscow"});
 const category=r=>r.finished!=null?"done":r.id!=null?"working":"waiting";
 const serverTime=()=>snapshot.now+performance.now()-receivedAt;
 const hasGap=r=>snapshot.now-Math.max(r.lastAt||0,r.lastSave||0,r.started)>=20000;
@@ -146,11 +181,29 @@ function statusText(r){
 const inputTime=t=>new Date(t+10800000).toISOString().slice(0,16);
 const moscow=t=>new Date(t).toLocaleString("ru-RU",{timeZone:"Europe/Moscow",dateStyle:"short",timeStyle:"short"});
 const slotWindow=s=>moscow(s.startsAt)+" — "+moscow(s.endsAt);
+const issueWindowMs=90*60*1000;
+const scheduleGroup=()=>$("scheduleGroup").value.trim().replace(/\s+/g," ");
+function scheduleTimes(){
+  const startsAt=Date.parse($("scheduleStart").value+"+03:00");
+  return {startsAt,endsAt:startsAt+issueWindowMs};
+}
+function previewSchedule(){
+  const {startsAt,endsAt}=scheduleTimes();
+  const valid=Number.isFinite(startsAt) && endsAt<253402300800000;
+  const nextDay=valid && inputTime(startsAt).slice(0,10)!==inputTime(endsAt).slice(0,10);
+  $("scheduleEnd").textContent=valid ? inputTime(endsAt).slice(11,16)+(nextDay?" (+1 день)":"") : "+90 мин";
+  const slot=snapshot && slotFor(scheduleGroup());
+  $("scheduleSave").textContent=slot?"Сохранить время":"Создать экзамен";
+  $("scheduleSave").disabled=busy||!connected||slot?.openedAt!=null;
+  $("scheduleError").textContent=slot?.openedAt!=null?"Для этой группы экзамен уже начат или завершён. Выберите другую группу.":"";
+}
+$("scheduleStart").oninput=$("scheduleGroup").oninput=previewSchedule;
 let scheduleKey="";
 function renderSchedules(){
   const slots=snapshot.schedules||[];
   $("scheduleBox").hidden=!slots.length && snapshot.openedAt!=null;
-  $("scheduleSave").disabled=busy||!connected||$("scheduleBox").hidden;
+  $("scheduleSave").disabled=busy||!connected||$("scheduleBox").hidden||slotFor(scheduleGroup())?.openedAt!=null;
+  $("scheduleGroup").disabled=$("scheduleStart").disabled=busy;
   const key=JSON.stringify([slots,slots.map(s=>serverTime()>=s.endsAt),busy,connected]);
   if(scheduleKey===key)return;
   scheduleKey=key;
@@ -177,12 +230,11 @@ function renderSchedules(){
       edit.onclick=()=>{
         $("scheduleGroup").value=s.group;
         $("scheduleStart").value=inputTime(s.startsAt);
-        $("scheduleEnd").value=inputTime(s.endsAt);
+        previewSchedule();
         $("scheduleStart").focus();
       };
       remove.onclick=()=>{
-        const note=slots.length===1?" Будет доступен общий запуск.":"";
-        if(confirm("Удалить расписание группы "+s.group+"?"+note))manage("unschedule",{group:s.group},null,"Расписание удалено.");
+        if(confirm("Отменить выдачу билетов для группы "+s.group+"?"))manage("unschedule",{group:s.group},null,"Выдача отменена.");
       };
       actions.append(edit,remove);
     }
@@ -192,18 +244,19 @@ function renderSchedules(){
 }
 $("scheduleForm").onsubmit=e=>{
   e.preventDefault();
-  const group=$("scheduleGroup").value.trim().replace(/\s+/g," ");
-  const startsAt=Date.parse($("scheduleStart").value+"+03:00"), endsAt=Date.parse($("scheduleEnd").value+"+03:00");
+  if(!snapshot||busy||!connected||$("scheduleSave").disabled)return;
+  const group=scheduleGroup();
+  const {startsAt,endsAt}=scheduleTimes();
   $("scheduleError").textContent="";
-  if(!group || !Number.isFinite(startsAt) || !Number.isFinite(endsAt) || startsAt>=endsAt){
-    $("scheduleError").textContent="Укажите группу и время окончания позже начала.";
+  if(!group || !Number.isFinite(endsAt) || endsAt<=serverTime()){
+    $("scheduleError").textContent="Укажите группу и начало так, чтобы выдача ещё не закончилась.";
     return;
   }
   if(!slotFor(group)&&snapshot.schedules?.length>=5){
     $("scheduleError").textContent="В расписании уже пять групп. Выберите существующую группу для изменения.";
     return;
   }
-  manage("schedule",{group,startsAt,endsAt},null,"Расписание группы "+group+" сохранено.");
+  manage("schedule",{group,startsAt,endsAt},null,group+" · "+slotWindow({startsAt,endsAt})+" МСК. Время выдачи сохранено.");
 };
 
 function signals(r){
@@ -288,6 +341,12 @@ function syncGroups(){
 }
 $("groupFilter").onchange=()=>{
   filter="all";$("find").value="";renderRoster();updateDialogs();
+  const group=$("groupFilter").value;
+  if(group && group!=="*" && !slotFor(group)){
+    $("scheduleBox").open=true;
+    $("scheduleGroup").value=group;
+    previewSchedule();
+  }
 };
 $("groupForm").onsubmit=e=>{
   e.preventDefault();
@@ -322,6 +381,7 @@ function rosterRow(r){
     cells[6].className="flag";
   }else if(r.checking)cells[6].textContent="Идёт проверка";
   else if(r.graded)cells[6].textContent="Оценка сохранена";
+  else if(r.finished)cells[6].textContent="Проверить смысл ответов";
   if(r.finished)cells[7].title=time(r.finished);
   if(r.id!=null){
     const button=node("button",state==="done"?"Открыть":"+ Время");
@@ -429,17 +489,20 @@ const commonRules=$("startRules").textContent;
 function renderPhase(){
   const slot=currentSession(),opened=slot?.openedAt!=null,closed=slot?.closedAt!=null;
   const msg=closed?"Завершён · "+time(slot.closedAt):opened?"Экзамен открыт · "+time(slot.openedAt):"Ожидает запуска";
-  const phase=!scheduled()?msg:!slot?"Выберите группу из расписания":slot.group+" · "+
+  const phase=!scheduled()?msg:!slot?(snapshot.schedules.length?"Выберите группу из расписания":"Первый шаг · создайте экзамен"):slot.group+" · "+
     (closed?"Завершён":serverTime()<slot.startsAt?"Выдача ещё не началась":
     serverTime()>=slot.endsAt?(opened?"Выдача закрыта, работы продолжаются":"Выдача закрыта"):opened?"Экзамен открыт":"Можно начать экзамен");
   if($("phase").textContent!==phase)$("phase").textContent=phase;
   $("phase").classList.toggle("opened",opened&&!closed);
-  const rules=!scheduled()?commonRules:
-    (slot?"Выдача по Москве · "+slotWindow(slot)+". ":"")+
-    "Для допуска нажмите на группу рядом с логином и подтвердите её. Каждый получит 90 минут с момента выдачи билета.";
+  const roster=slot?snapshot.students.filter(r=>examGroup(r)===slot.group):[];
+  const waiting=roster.filter(r=>!r.approved && !r.id).length;
+  const rules=!slot?commonRules:"Выдача · "+slotWindow(slot)+" МСК. "+
+    (waiting?"Ждут допуска: "+waiting+". Сверьте список и нажмите «Проверить» рядом со студентом.":
+    !roster.length?"Пока нет студентов этой группы.":
+    opened?"Допущенные студенты получают 90 минут на решение.":"Допущено: "+roster.length+". В назначенное время нажмите «Начать экзамен».");
   if($("startRules").textContent!==rules)$("startRules").textContent=rules;
   $("startRules").hidden=scheduled()?closed:opened;
-  $("launch").hidden=opened||closed;
+  $("launch").hidden=!slot||opened||closed;
   $("launch").disabled=busy||!connected||!inWindow(slot);
   $("finish").hidden=closed||!opened;
   const finishLabel=scheduled()?"Завершить для группы":"Завершить для всех";
@@ -448,7 +511,7 @@ function renderPhase(){
 
 function view(page,id){
   const desk=page==="desk";
-  if(desk&&$("saved").textContent.includes("Не сохранено")&&!confirm("Перейти к группе без сохранения оценки?"))return;
+  if(desk&&!discardGrade())return;
   sessionStorage.examView=page;
   $("desk").hidden=!desk;
   $("journal").hidden=desk;
@@ -547,14 +610,19 @@ function display(data){
   if($("controls").hidden){
     $("controls").hidden=false;
     $("entry").hidden=true;
-    view(sessionStorage.examView==="journal"?"journal":"desk");
+    const journal=initialView==="journal" || (!initialView && sessionStorage.examView==="journal");
+    view(journal?"journal":"desk");
+    if(!journal && (initialView==="create" || !snapshot.schedules?.length)){
+      $("scheduleBox").open=true;
+      $("scheduleGroup").focus({preventScroll:true});
+    }
   }
   $("sync").textContent="Обновлено в "+clockText(snapshot.now);
   $("sync").classList.remove("offline");
   renderRoster();
   updateDialogs();
   // Only reload a waiting result when it is ready, never a teacher's editing form.
-  if(!$("journal").hidden&&!$("review").hidden&&item&&!item.auto&&!item.manual){
+  if(!grading&&!dirtyGrade&&!$("journal").hidden&&!$("review").hidden&&item&&!item.auto&&!item.manual){
     const row=snapshot.students.find(s=>s.id===item.id);
     if(!row||!row.checking)refresh(item.id);
   }
@@ -616,6 +684,17 @@ async function manage(action,body,dialog,message){
     if(action==="schedule")$("scheduleForm").reset();
     if(data.students)display(data);
     else display({...snapshot,now:serverTime(),openedAt:data.openedAt});
+    if(action==="schedule"){
+      $("groupFilter").value=body.group;
+      $("groupFilter").onchange();
+      $("scheduleBox").open=false;
+      previewSchedule();
+      $("groupFilter").focus();
+    }
+    if(action==="unschedule"){
+      if(scheduleGroup()===body.group)$("scheduleForm").reset();
+      previewSchedule();
+    }
     flash(message);
   }catch{
     connected=false;

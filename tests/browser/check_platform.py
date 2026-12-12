@@ -219,6 +219,7 @@ public class Main {
             assert one(db,"select count(*) from textbook_private.java_submissions")==1
             print("Check, edit, independent submit and database replay validation: OK",flush=True)
             teacher.goto(BOOK+"account/")
+            teacher.locator('#staff-nav a[href="#labs-view"]').click()
             expect(teacher.locator("#java-journal")).to_be_visible()
             member=teacher.locator('button[data-student]').first
             expect(teacher.locator('button[data-group]').first).to_be_visible()

@@ -33,7 +33,7 @@
     if (!session) return null;
     const current=await client.auth.getUser(session.access_token);
     const user=current.data?.user;
-    if(current.error || !user || user.id!==session.user.id)
+    if(current.error || !user || user.is_anonymous || user.id!==session.user.id)
       throw new Error("Не удалось подтвердить вход. Войди в личный кабинет и вернись к заданию.");
     if(!user.email_confirmed_at) throw new Error("Подтверди почту, затем снова войди в личный кабинет.");
     if(settings.javaPilot===true) {

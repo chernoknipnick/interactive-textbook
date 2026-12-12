@@ -104,13 +104,14 @@ with sync_playwright() as pw:
         expect(page.locator("#groups .group-card")).to_have_count(2)
         expect(page.locator("#dashboard")).not_to_have_attribute("aria-busy","true")
     def no_pilot():
-        for key in ["java-journal","java-practice","weekly-notice"]:
+        for key in ["java-journal","java-practice","weekly-notice","staff-exam"]:
             expect(page.locator("#"+key)).to_be_hidden()
     for role in (None,"error","admin"):
         state["role"] = role
         calls.clear()
         account()
         no_pilot()
+        expect(page.locator("#staff-nav")).to_be_hidden()
         page.click("#exam-link")
         expect(page.locator("#exam-state")).to_have_text("Экзамен пока не назначен")
         page.goto(WORK)
@@ -125,6 +126,8 @@ with sync_playwright() as pw:
     print("Ordinary users, RPC failures and role mismatch remain outside the pilot.", flush=True)
     state["role"] = "student"
     account()
+    expect(page.locator("#staff-nav")).to_be_hidden()
+    expect(page.locator("#groups section.group-card")).to_have_count(2)
     expect(page.locator("#java-practice")).to_be_visible()
     page.click("#exam-link")
     expect(page.locator("#exam-login")).to_have_text("test")
@@ -140,10 +143,24 @@ with sync_playwright() as pw:
     print("Student reaches consent and exam admission, never the teacher console.", flush=True)
     state.update(admin=True,role="admin")
     account()
+    expect(page.locator("#staff-exam")).to_be_visible()
+    expect(page.locator("#java-journal")).to_be_hidden()
+    page.click('#staff-nav a[href="#groups-view"]')
+    expect(page.locator("#groups details.group-card")).to_have_count(2)
+    card = page.locator("#staff-group-test")
+    expect(card).not_to_have_attribute("open","")
+    expect(card.locator("table")).to_be_hidden()
+    card.locator("summary").click()
+    expect(card.locator("table")).to_be_visible()
+    expect(card.locator("table")).to_contain_text("Вне репетиции")
+    expect(page.locator("#staff-group-other")).not_to_have_attribute("open","")
+    page.click('#staff-nav a[href="#labs-view"]')
+    expect(page.locator("#groups")).to_be_hidden()
+    expect(page.locator("#java-journal")).to_be_visible()
     expect(page.locator("#journal-roster button[data-group]")).to_have_count(1)
     expect(page.locator("#journal-roster button[data-student]")).to_have_count(1)
     expect(page.locator("#journal-roster button[data-student]")).to_have_attribute("data-student","demo")
-    expect(page.locator("#groups")).to_contain_text("Вне репетиции")
+    expect(page.locator("#journal-roster")).not_to_contain_text("Вне репетиции")
     state["roster"] = False
     page.click("#account-refresh")
     expect(page.locator("#java-journal")).to_be_hidden()
@@ -154,6 +171,8 @@ with sync_playwright() as pw:
     state["role"] = None
     page.click("#account-refresh")
     expect(page.locator("#java-journal")).to_be_hidden()
+    page.click('#staff-nav a[href="#overview"]')
+    expect(page.locator("#staff-closed")).to_be_visible()
     no_pilot()
     assert not errors, errors
     print("Journal limited to exact group/user pairs. Revocation and roster errors hide journal.")

@@ -1,4 +1,4 @@
-"""Verify the entry points, instructions, SQL overview and initial editor on desktop and phone."""
+"""Verify that the textbook is readable and the Java editor requires sign-in."""
 from playwright.sync_api import sync_playwright,expect
 from pathlib import Path
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
@@ -47,14 +47,18 @@ def run():
         expect(frame.locator('a.lab-start')).to_be_visible()
         expect(frame.locator('a.lab-start')).to_have_text('Начать ЛР1')
         frame.locator('a.lab-start').click()
-        expect(p).to_have_url(url+'java-lab/?task=lr1-int')
-        expect(p.locator('#exercisePicker')).to_have_value('lr1-int')
-        expect(p.locator('#instruction')).to_contain_text('Проверить решение')
-        expect(p.locator('#run')).to_be_enabled()
+        expect(p).to_have_url(url+'account/?practice=lr1-int',timeout=20000)
+        expect(p.locator('#auth')).to_be_visible(timeout=20000)
+        expect(p.locator('#intro')).to_contain_text('ЛР1')
+        expect(p.locator('#lab-reading')).to_have_attribute('href','../#java-work-lab01')
         check(p)
-        p.locator('.jump-code').click()
-        expect(p.locator('#editorTitle')).to_be_in_viewport()
-        if '--screens' in sys.argv:p.screenshot(path=f'../editor-{width}.png')
+        p.locator('#register-tab').click()
+        expect(p.locator('#name-label')).to_be_visible()
+        if '--screens' in sys.argv:p.screenshot(path=f'../lab-gate-{width}.png')
+        p.goto(url+'java-lab/?task=lr2-range')
+        expect(p).to_have_url(url+'account/?practice=lr2-range',timeout=20000)
+        expect(p.locator('#intro')).to_contain_text('ЛР2')
+        expect(p.locator('#run, #plainCode, #check')).to_have_count(0)
         ctx.close()
         print('OK',width,theme,flush=True)
     b.close()

@@ -7,21 +7,29 @@
   <meta name="description" content="Выполняй задания ЛР1 и ЛР2 по Java, запускай Main.java и проверяй результаты в браузере.">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <script src="../theme-preference.js"></script>
-  <link rel="stylesheet" href="./student.css?v=45">
-  <script defer src="./config.js"></script>
-  <script defer src="./checks.js"></script>
-  <script defer src="./editor.js"></script>
-  <script defer src="./runner.js"></script>
-  <script defer src="./student.js?v=45"></script>
+  <link rel="stylesheet" href="./student.css?v=46">
+  <script defer src="../account/config.js?v=46"></script>
+  <script defer src="../account/supabase.js"></script>
+  <script defer src="./access.js?v=46"></script>
 </head>
 <body>
   <main>
     <header>
       <a class="back" href="../#java">← К курсу Java</a>
       <h1>Java-практикум</h1>
-      <p>Тренировка без записи. Черновик остаётся в этой вкладке. Для сдачи открой работу <a href="../account/">в личном кабинете</a>, если преподаватель дал доступ.</p>
+      <p id="practiceIntro" hidden>Тренировка без записи. Черновик остаётся в этой вкладке. Для сдачи открой работу <a href="../account/">в личном кабинете</a>, если преподаватель дал доступ.</p>
     </header>
     <noscript>Для редактора и запуска Java включи JavaScript в браузере.</noscript>
+    <section class="panel details" id="accessGate">
+      <p role="status" id="accessMessage">Проверяем вход в учебник…</p>
+      <div class="resources">
+        <a id="labLogin" class="jump-code" href="../account/">Войти или зарегистрироваться</a>
+        <button id="accessRetry" hidden type="button">Попробовать снова</button>
+        <a id="readLab" href="../#java-work-lab01">Читать условия ЛР1</a>
+      </div>
+    </section>
+    <div id="practice" hidden></div>
+    <template id="practiceTemplate">
     <section class="task panel" aria-labelledby="taskTitle">
       <div class="task-picker">
         <div class="labs" role="group" aria-label="Лабораторная работа">
@@ -33,7 +41,7 @@
       </div>
       <div class="details">
         <p id="step" class="step"></p>
-        <h2 id="taskTitle">Загрузка задания…</h2>
+        <h2 id="taskTitle" tabindex="-1">Загрузка задания…</h2>
         <p id="instruction"></p>
         <div class="resources">
           <a class="jump-code" href="#editorTitle">К редактору ↓</a>
@@ -63,13 +71,23 @@
       <p class="note">При первом запуске браузер загрузит среду Java 21 (около 23 МБ).</p>
       <h3>Вывод программы</h3>
       <pre id="stdout" role="status">Здесь появится результат запуска.</pre>
-      <div id="checkPanel" hidden><h3>Проверка задания</h3><pre id="checkResult" role="status"></pre></div>
+      <div id="checkPanel" hidden>
+        <h3>Проверка задания</h3>
+        <div id="outcome">
+          <pre id="checkResult" role="status"></pre>
+          <div id="continuePanel" hidden>
+            <p id="nextTitle"></p>
+            <button type="button" id="nextTask" aria-describedby="nextTitle" hidden>Следующее задание →</button>
+            <a href="../#java-practice" id="finishLabs" hidden>Вернуться к практическим работам →</a>
+          </div>
+        </div>
+      </div>
       <fieldset id="boundary" hidden><legend>Входит ли число 10 в диапазон [10; 20]?</legend>
         <button type="button" value="yes">Да</button> <button type="button" value="no">Нет</button>
         <p id="boundaryHint" role="status"></p>
       </fieldset>
-      <button type="button" id="nextTask" hidden>Следующее задание →</button>
     </section>
+    </template>
     <footer><a href="../#java-practice">К практическим работам</a><span><a href="./runtime/THIRD_PARTY_LICENSES.txt">Лицензии Java-среды</a> · <a href="./vendor/LICENSE">Monaco Editor</a></span></footer>
   </main>
 </body>

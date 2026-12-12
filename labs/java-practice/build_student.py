@@ -19,7 +19,7 @@ def build(website):
     if root.exists():
         raise ValueError("Rebuild the base site with python scripts/build.py before adding Java labs")
     root.mkdir()
-    for name in ("index.html", "student.css", "student.js", "runner.js"):
+    for name in ("index.html", "student.css", "access.js", "student.js", "runner.js"):
         shutil.copyfile(LAB / "student" / name, root / name)
     for name in ("editor.js", "checks.js"):
         shutil.copyfile(LAB / "static" / name, root / name)
@@ -44,7 +44,7 @@ def build(website):
                     "--minify", "--legal-comments=linked", "--outfile=" + str(root / "format.mjs")],
                    cwd=LAB, check=True)
 
-    # The standalone, anonymous trainer never imports a session or an event journal.
+    # Training requires sign-in. Only the separate submission screen records edits.
     # The authenticated submission screen shares its checked runtime, editor and exercise bank.
     work = root / "work"
     work.mkdir()
@@ -72,7 +72,7 @@ def build(website):
             if '<div class="related">' not in html:
                 raise ValueError(f"No place for the start action in {name}")
             html = html.replace('<div class="related">', '<div class="lab-launch">' + link +
-                '<span>Вариант 1 · Тренировка в браузере без сдачи</span></div><div class="related">', 1)
+                '<span>Вариант 1 · Тренировка без сдачи. Войди или зарегистрируйся.</span></div><div class="related">', 1)
         page.write_text(html.replace(MARKER, link), encoding="utf-8", newline="\n")
     print(f"Installed {len(STEPS)} student exercises in {root}")
 

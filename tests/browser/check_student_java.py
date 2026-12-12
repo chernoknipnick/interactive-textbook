@@ -1,4 +1,4 @@
-"""Exercise the published, anonymous Java lab with its real browser JVM."""
+"""Exercise the sign-in gate or run the browser JVM with a supplied test session."""
 import argparse
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -29,17 +29,23 @@ def set_code(page, source):
         page.evaluate("code => monaco.editor.getModels()[0].setValue(code)", source)
 
 
-def verify(base):
+def verify(base, storage=None):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome")
         context = browser.new_context(viewport={"width": 1280, "height": 900}, color_scheme="light",
-                                      reduced_motion="reduce")
+                                      reduced_motion="reduce", storage_state=storage)
         requests = []
         context.on("request", lambda request: requests.append((request.method, request.url)))
         page = context.new_page()
         lab = base.rstrip("/") + "/java-lab/"
         page.goto(lab + "?task=lr1-int")
+        if storage is None:
+            expect(page.locator("#auth")).to_be_visible(timeout=30000)
+            expect(page.locator("#run, #plainCode, #check")).to_have_count(0)
+            assert not any(urlsplit(url).path.endswith(("/runner.js","/editor.js","/jdk.zip","/student.js")) for _,url in requests)
+            return
         picker = page.locator("#exercisePicker")
+        expect(picker).to_be_visible(timeout=30000)
         expect(picker.locator("option")).to_have_count(6)
         expect(picker).to_have_value("lr1-int")
         run = page.locator("#run")
@@ -53,8 +59,11 @@ def verify(base):
         check.click()
         expect(result).to_have_attribute("data-result", "passed", timeout=RUN_TIMEOUT)
         expect(page.locator("#nextTask")).to_be_visible()
+        expect(page.locator("#nextTitle")).to_contain_text("Шаг 2 из 6")
+        expect(page.locator("#nextTask")).to_be_in_viewport()
         page.locator("#nextTask").click()
         expect(picker).to_have_value("lr1-types")
+        expect(page.locator("#taskTitle")).to_be_in_viewport()
 
         page.set_viewport_size({"width": 360, "height": 780})
         page.locator("[data-lab='2']").click()
@@ -86,9 +95,12 @@ def verify(base):
         assert any(p.endswith("/runtime/runner.core.wasm") for p in paths), paths
         assert any(p.endswith("/runtime/jdk.zip") for p in paths), paths
         authority = urlsplit(base).netloc
-        unexpected = [(method, url) for method, url in requests if urlsplit(url).scheme in ("http", "https")
-                      and (method != "GET" or urlsplit(url).netloc != authority or MARKER in url
-                           or "/api/" in urlsplit(url).path or "/demo/" in urlsplit(url).path)]
+        project = urlsplit(page.evaluate("textbookConfig.url")).netloc
+        unexpected = [(method, urlsplit(url).path) for method, url in requests if urlsplit(url).scheme in ("http", "https")
+                      and (MARKER in url or "/api/" in urlsplit(url).path or "/demo/" in urlsplit(url).path or not (
+                        (method == "GET" and urlsplit(url).netloc == authority) or
+                        (urlsplit(url).netloc == project and (method,urlsplit(url).path) in
+                         {("GET","/auth/v1/user"),("POST","/auth/v1/token")})))]
         assert not unexpected, unexpected
         assert not context.cookies(), "The lab unexpectedly set a cookie"
         context.close()
@@ -109,4 +121,4 @@ if __name__ == "__main__":
                 verify(f"http://127.0.0.1:{server.server_port}")
             finally:
                 server.shutdown()
-    print("PASS: real Java, console input/output, LR1/LR2 checks, mobile layout and anonymous static requests.")
+    print("PASS: a guest cannot open the Java editor or start the runtime.")

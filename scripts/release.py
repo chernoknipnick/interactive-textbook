@@ -19,7 +19,8 @@ REQUIRED = (
     "index.html","account/index.html","account/account.js","account/config.js",
     "account/exam.js","account/pilot-access.js","account/java-task-titles.json","account/supabase.js",
     "neural-network/index.html","neural-network/lab/record.js","neural-network/worksheet.docx",
-    "java-lab/index.html","java-lab/runner.js","java-lab/runtime/runner.core.wasm",
+    "java-lab/index.html","java-lab/access.js","java-lab/student.js","java-lab/config.js","java-lab/editor.js",
+    "java-lab/checks.js","java-lab/runner.js","java-lab/runtime/runner.core.wasm",
     "java-lab/work/index.html","java-exam/index.html","java-exam/session.js",
     "java-exam/teacher/index.html","java-exam/teacher/app.js",
 )
@@ -99,7 +100,9 @@ def verify(site,materials=None):
     titles=json.loads((site/"account/java-task-titles.json").read_bytes())
     check(len(titles)==11 and all(titles.get(k) for k in ("lr1-int","lr2-range")), "Task list mismatch")
     plain=(site/"java-lab/index.html").read_bytes()
-    check(b"account/supabase" not in plain and b"pilot.js" not in plain, "Free practice must stay anonymous")
+    check(b"account/supabase.js" in plain and b"./access.js" in plain and b"pilot.js" not in plain
+          and b'<template id="practiceTemplate">' in plain and b'./student.js' not in plain,
+          "Training requires the sign-in gate and must not start a journal")
     answers=[k[s].encode("utf-8") for k in materials["keys"].values() for s in ("theory","checks")] if materials else []
     digests={}
     for file in sorted(site.rglob("*")):

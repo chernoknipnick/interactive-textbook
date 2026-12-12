@@ -105,8 +105,8 @@ for (const topic of javaTopics) {
 }
 // These links exist only after the standalone Java runtime has been installed.
 const runnableLabs = document.querySelector("[data-lab-entry]") ? new Map([
-  ["lab01", {label:"Начать ЛР1", task:"lr1-int", hint:"6 шагов · Первый шаг — вывести целое число."}],
-  ["lab02", {label:"Начать ЛР2", task:"lr2-range", hint:"5 шагов · Первый шаг — проверить границы диапазона."}]
+  ["lab01", {label:"Начать ЛР1", task:"lr1-int", hint:"6 шагов · Начни с вывода целого числа. Тренировка после входа."}],
+  ["lab02", {label:"Начать ЛР2", task:"lr2-range", hint:"5 шагов · Проверь границы диапазона. Тренировка после входа."}]
 ]) : new Map();
 for (const work of javaWorks) {
   const href = "#java-work-" + work.id;

@@ -14,6 +14,7 @@
       <a id="exam-back" href="#profile" hidden>← В кабинет</a>
       <h1 id="account-title" tabindex="-1">Личный кабинет</h1>
       <p id="intro">Войди, чтобы открыть профиль и свои учебные группы.</p>
+      <a id="lab-reading" hidden>Читать условия без входа</a>
     </div>
     <p id="notice" role="status" aria-live="polite" hidden></p>
     <div id="loading" class="account-loading">
@@ -44,13 +45,37 @@
     <div id="dashboard" hidden>
       <div id="account-home">
       <div class="dashboard-top"><span id="role" class="badge"></span><div class="dashboard-actions"><button id="account-refresh" type="button">Обновить кабинет</button><button id="logout" type="button">Выйти</button></div></div>
+      <nav id="staff-nav" hidden aria-label="Разделы кабинета">
+        <a href="#overview">Обзор</a><a href="#groups-view">Группы</a>
+        <a href="#labs-view">Лабораторные</a><a href="#stats-view">Статистика</a>
+        <a href="#ideas-view">Предложения</a><a href="#profile">Профиль</a>
+      </nav>
+      <section id="staff-home" hidden class="card" aria-labelledby="staff-heading">
+        <div id="staff-exam" hidden>
+          <div><h2 id="staff-heading">Экзамен по Java</h2>
+            <p>Выбери группу и время начала. Перед выдачей билетов проверь допуск студентов.</p>
+          </div>
+          <a class="exam-link" href="../java-exam/teacher/?view=create">Создать экзамен →</a>
+          <div class="staff-shortcuts">
+            <a href="../java-exam/teacher/?view=desk">Пульт экзамена</a>
+            <a href="../java-exam/teacher/?view=journal">Сданные билеты и оценки</a>
+          </div>
+        </div>
+        <p id="staff-closed" hidden>Доступ к экзамену и журналу Java пока закрыт.</p>
+        <div class="staff-actions">
+          <a href="#groups-view"><b>Мои группы</b><span>Создать группу, получить код и посмотреть состав</span></a>
+          <a href="#labs-view"><b>Лабораторные</b><span>Выбрать студента и посмотреть ход решения</span></a>
+          <a href="#stats-view"><b>Статистика</b><span>Найти аккаунт и проверить регистрацию</span></a>
+        </div>
+      </section>
       <section class="card" id="weekly-notice" aria-labelledby="weekly-notice-title" hidden>
         <div><h2 id="weekly-notice-title">Пора повторить ЛР2</h2><p>С первого ответа прошла неделя. Реши новую задачу на границы диапазона.</p></div>
         <a class="exam-link">Перейти к задаче <span aria-hidden="true">→</span></a>
       </section>
       <section id="java-free-start" class="card exam-entry" hidden>
-        <div><h2>Практика по Java</h2><p>Тренировка без записи и отправки преподавателю.</p></div>
-        <a class="exam-link" href="../java-lab/?task=lr1-int">Начать ЛР1</a>
+        <div><h2>Тренировка по Java</h2><p>Без записи и отправки преподавателю.</p></div>
+        <div class="staff-shortcuts"><a class="exam-link" href="../java-lab/?task=lr1-int">Начать ЛР1</a>
+        <a class="exam-link" href="../java-lab/?task=lr2-range">Начать ЛР2</a></div>
       </section>
       <p class="muted" id="java-practice-status" role="status" hidden></p>
       <section class="card" id="java-practice" aria-labelledby="java-practice-title" hidden>
@@ -61,7 +86,7 @@
           <a data-task="lr2-range"><b>Начать ЛР2</b><span>Условия и циклы · 5 шагов</span></a>
         </div>
       </section>
-      <div class="exam-entry card">
+      <div class="exam-entry card" id="student-exam-entry">
         <div><h2>Программирование на Java</h2><p>Расписание, допуск и правила экзамена</p></div>
         <a id="exam-link" href="#java-exam" class="exam-link">Экзамен <span aria-hidden="true">→</span></a>
       </div>
@@ -108,7 +133,7 @@
         </details>
       </section>
       <div class="account-profile-grid">
-      <section class="card">
+      <section class="card" id="profile-panel">
         <h2>Мой профиль</h2>
         <p id="account-email" class="muted"></p>
         <form id="profile-form" class="inline-form"><label>Имя и фамилия<input name="full_name" autocomplete="name" required minlength="2" maxlength="100"></label><button type="submit">Сохранить</button></form>
@@ -129,7 +154,7 @@
         <p class="muted">Последние 100 сообщений из формы сайта. У каждого есть тема, текст и состояние рассмотрения.</p>
         <div id="feedback-list"></div>
       </details>
-      <section class="card">
+      <section class="card" id="course-panel">
         <h2>Учебные материалы</h2>
         <div class="subjects"><a href="../#java"><b>Java</b><span>Лекции и практические →</span></a><a href="../it/"><b>ОП.03</b><span>Информационные технологии →</span></a><a href="../#home"><b>SQL</b><span>Базы данных и запросы →</span></a><a href="../neural-network/"><b>Нейросети</b><span>Тренажёр и словарь →</span></a></div>
       </section>
