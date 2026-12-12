@@ -51,7 +51,7 @@ test("Roles, admission, student state and teacher-only keys",async()=>{
   assert.equal((await call("teacher","/eligibility")).admin,true);
   await assert.rejects(call("one","/start",{ack:true,admin:true,approved:true}),{status:403});
   for(const path of ["/pending","/desk"]) await assert.rejects(call("one",path),{status:403});
-  for(const path of ["/group","/auto","/grade","/launch","/finish","/schedule","/extend"])
+  for(const path of ["/group","/admission","/auto","/grade","/launch","/finish","/schedule","/extend"])
     await assert.rejects(call("one",path,{admin:true}),{status:403});
   assert.equal(writes.length,0);
   await open();
@@ -245,4 +245,105 @@ test("A ticket issued during group closure is included in the retried close",asy
   assert.equal((await call("one","/eligibility")).completed,true);
   assert.equal((await call("two","/eligibility")).completed,false);
   await assert.rejects(call("two","/start",{ack:true}),{status:409});
+});
+
+function review(db,group,roster){
+  const {startsAt,endsAt}=db.room.schedules.find(s=>s.group===group);
+  return {group,startsAt,endsAt,roster};
+}
+
+test("One admission write covers 25 checked and unchecked rows and preserves the desk projection",async()=>{
+  const {db,call,writes}=fixture(),group="ИС-21";
+  db.rows=Array.from({length:25},(_,i)=>({
+    student:"demo"+i,version:i,state:{login:"demo"+i,group,approved:i%3===0,attempt:null}
+  }));
+  const now=Date.now();
+  await call("teacher","/schedule",{group,startsAt:now+60000,endsAt:now+600000});
+  const roster=db.rows.map(({state:{login,approved}},i)=>({login,approved,allow:i%2===0})).reverse();
+  const before=writes.length;
+  const desk=await call("teacher","/admission",review(db,group,roster));
+  assert.equal(writes.length,before+1);
+  assert.equal(writes.at(-1).patches.length,25);
+  assert.equal(writes.at(-1).updated_room.schedules[0].admissionReviewed,true);
+  assert.equal(desk.students.length,25);
+  assert.equal(desk.students.filter(s=>s.approved).length,13);
+  assert.ok(db.rows.every(({state,version},i)=>state.approved===(i%2===0) && version===i+1));
+  assert.equal((await call("demo0","/eligibility")).admitted,true);
+  assert.equal((await call("demo1","/eligibility")).admitted,false);
+  const read=()=>structuredClone({admin:true,projection:"/desk",now:desk.now,room:db.room,
+    rows:db.rows.map(({state})=>({state}))});
+  assert.deepEqual(await exchange({method:"GET",path:"/desk",materials,read,
+    write:()=>assert.fail("Reading a projection should never write")}),desk);
+  await assert.rejects(call("teacher","/admission",review(db,group,roster)),{status:409});
+  assert.equal(writes.length,before+1);
+});
+
+test("An empty admission list cannot mark an unregistered group as reviewed",async()=>{
+  const {db,call,writes}=fixture(),group="ИС-21";
+  db.rows=[];
+  await call("teacher","/schedule",{group,startsAt:Date.now(),endsAt:Date.now()+60000});
+  const before=writes.length;
+  await assert.rejects(call("teacher","/admission",review(db,group,[])),{status:400});
+  assert.equal(writes.length,before);
+  assert.equal((await call("teacher","/desk")).schedules[0].admissionReviewed,undefined);
+});
+
+test("A ticket issued to an unchanged checkbox defeats the entire concurrent admission write",async()=>{
+  const {db,call,open,write}=fixture(),group="ИС-21";
+  await open();
+  const roster=[{login:"one",approved:true,allow:true},{login:"two",approved:true,allow:false}];
+  let tries=0;
+  await assert.rejects(call("teacher","/admission",review(db,group,roster),async patch=>{
+    tries++;
+    assert.deepEqual(patch.patches.map(p=>p.student),["one","two"]);
+    await call("one","/start",{ack:true});
+    return write(patch);
+  }),{status:409});
+  assert.equal(tries,1);
+  assert.ok(db.rows[0].state.attempt.id);
+  assert.equal(db.rows[1].state.approved,true);
+  assert.equal(db.room.schedules[0].admissionReviewed,undefined);
+  db.rows[0].state.attempt.deadline=Date.now()-1;
+  const started=structuredClone(db.rows[0]);
+  await call("teacher","/admission",review(db,group,[roster[1]]),patch=>{
+    assert.deepEqual(patch.patches.map(p=>p.student),["two"]);
+    return write(patch);
+  });
+  assert.deepEqual(db.rows[0],started);
+  assert.equal(db.rows[1].state.approved,false);
+});
+
+test("Moving an existing student into a reviewed group or changing a checkbox invalidates a stale write",async()=>{
+  for(const transfer of [true,false]){
+    const {db,call,write}=fixture(),group="ИС-21";
+    if(transfer)db.rows[1].state.group="ИС-22";
+    await call("teacher","/schedule",{group,startsAt:Date.now(),endsAt:Date.now()+60000});
+    const roster=db.rows.filter(r=>r.state.group===group).map(({student})=>({
+      login:student,approved:false,allow:student==="one"
+    }));
+    await assert.rejects(call("teacher","/admission",review(db,group,roster),async patch=>{
+      await call("teacher","/group",{login:"two",previous:db.rows[1].state.group,group});
+      return write(patch);
+    }),{status:409});
+    assert.equal(db.rows[0].state.approved,false);
+    assert.equal(db.rows[1].state.approved,true);
+    assert.equal(db.room.schedules[0].admissionReviewed,undefined);
+  }
+});
+
+test("Moving an issue window invalidates a prepared review before or during a save",async()=>{
+  const {db,call,write}=fixture(),group="ИС-21";
+  const now=Date.now();
+  await call("teacher","/schedule",{group,startsAt:now,endsAt:now+60000});
+  const roster=db.rows.map(r=>({login:r.state.login,approved:false,allow:true}));
+  const old=review(db,group,roster);
+  await assert.rejects(call("teacher","/admission",old,async patch=>{
+    await call("teacher","/schedule",{group,startsAt:now+60000,endsAt:now+120000});
+    return write(patch);
+  }),{status:409});
+  await assert.rejects(call("teacher","/admission",old),{status:409});
+  assert.equal(db.room.schedules[0].admissionReviewed,undefined);
+  assert.ok(db.rows.every(r=>!r.state.approved));
+  await call("teacher","/admission",review(db,group,roster));
+  assert.ok(db.rows.every(r=>r.state.approved));
 });

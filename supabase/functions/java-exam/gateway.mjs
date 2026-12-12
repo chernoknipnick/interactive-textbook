@@ -15,7 +15,7 @@ export function processRequest(snapshot,method,path,body,now,{tickets,keys,start
   const {room,admin,rows}=snapshot;
   const users=rows.map(r=>r.state), user=admin?null:users[0];
   if(!admin&&!user)fail(403,"Откройте раздел экзамена в кабинете.");
-  for(const u of users)expire(u,room,now);
+  if(path!=="/admission")for(const u of users)expire(u,room,now);
   if(path==="/eligibility"&&method==="GET"){
     if(admin)return {admin:true,admitted:false};
     const s=room.schedules.find(x=>x.group===user.group);
@@ -63,14 +63,22 @@ export async function exchange({read,write,method,path,body,materials}){
     const before=current.rows.map(r=>JSON.stringify(r.state));
     const previous=JSON.stringify(current.room);
     const out=processRequest(current,method,path,body,Date.now(),materials);
-    const updated_room=previous===JSON.stringify(current.room)?null:current.room;
-    // Include waiting students in the same version check as their group's closure.
-    // If a ticket was issued after this read, retry against the newly started attempt.
-    const closing=path==="/finish" && updated_room?.schedules.find(s=>
-      s.openedAt===body.openedAt && s.group===body.group.trim().replace(/\s+/gu," ") && s.closedAt!=null);
+    const admission=path==="/admission";
+    // A transfer can add a student absent from the teacher's snapshot. Advance
+    // the room revision as well so an in-flight review detects that change.
+    const transfer=path==="/group" && current.rows.some(r=>
+      r.state.login===body.login && r.state.group!==body.previous);
+    const updated_room=admission || transfer || previous!==JSON.stringify(current.room) ? current.room : null;
+    const group=(admission || path==="/finish") ? body.group.trim().replace(/\s+/gu," ") : null;
+    const closing=path==="/finish" && updated_room?.schedules.some(s=>
+      s.openedAt===body.openedAt && s.group===group && s.closedAt!=null);
+    // Compare every waiting row, including unchanged checkboxes. A concurrent
+    // ticket invalidates the review even when the student would remain allowed.
     const patches=current.rows.filter((r,i)=>JSON.stringify(r.state)!==before[i] ||
-      (closing && !r.state.attempt && r.state.group===closing.group));
+      ((admission || closing) && r.state.attempt==null && r.state.group===group));
     if((!patches.length&&!updated_room)||await write({room_version:current.version,updated_room,patches}))return out;
+    // The teacher must see the new roster before making another decision.
+    if(admission)fail(409,"Список или расписание изменились. Обновите группу и проверьте отметки.");
   }
   fail(409,"Состояние изменилось. Обновите список.");
 }

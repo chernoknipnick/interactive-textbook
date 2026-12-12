@@ -23,7 +23,7 @@ test("Five independent groups, 25 learners, teacher rights and personal limits",
   const {room,users,request,admin,open}=fixture(), u=users[0];
   assert.throws(()=>admin("/launch",{}),{status:400});
   assert.throws(()=>request(u,"/desk"),{status:403});
-  for(const path of ["launch","finish","extend","group","grade","schedule","unschedule"])
+  for(const path of ["launch","finish","extend","group","admission","grade","schedule","unschedule"])
     assert.throws(()=>request(u,"/"+path,{}),{status:403});
   assert.throws(()=>request(u,"/start",{ack:true}),{status:403});
   admin("/schedule",{group:"Г0",startsAt:1100,endsAt:2000});
@@ -125,4 +125,95 @@ test("Replacement boundary, stale extension and exact expiry retain the last ser
   assert.equal(done.finished,after.deadline);
   assert.equal(done.expired,true);
   assert.deepEqual(done.answers,draft.answers);
+});
+
+test("Review before launch allows no checked names on a nonempty roster and keeps the decision on the slot",()=>{
+  const {users,admin,request}=fixture();
+  const group="Г0", empty="Г9";
+  const times={startsAt:1500,endsAt:2200};
+  for(const name of [group,empty]) admin("/schedule",{group:name,...times});
+  assert.throws(()=>admin("/admission",{group:empty,roster:[],...times}),{status:400});
+  const roster=users.filter(u=>u.group===group).map(({login,approved})=>({login,approved,allow:false}));
+  const declined=admin("/admission",{group,roster,...times});
+  assert.equal(declined.schedules.find(s=>s.group===group).admissionReviewed,true);
+  assert.equal(declined.schedules.find(s=>s.group===empty).admissionReviewed,undefined);
+  assert.ok(declined.students.every(u=>!u.approved));
+  assert.equal("admissionReviewed" in request(users[0],"/state").schedule,false);
+  admin("/launch",{group},1500);
+  assert.throws(()=>request(users[0],"/start",{ack:true},1501),{status:403});
+  roster[0].allow=true;
+  const reviewed=admin("/admission",{group,roster,...times},1502);
+  assert.deepEqual(reviewed.students.filter(u=>u.approved).map(u=>u.login),[roster[0].login]);
+  assert.throws(()=>admin("/admission",{group,roster,...times},1503),{status:409});
+  assert.ok(request(users[0],"/start",{ack:true},1504).id);
+});
+
+test("An admission review rejects malformed, mixed, partial and stale lists before mutating anything",()=>{
+  const {admin,users,room,request}=fixture(),group="Г0";
+  const roster=users.filter(u=>u.group===group).map(({login,approved})=>({login,approved,allow:true}));
+  const body={group,roster,startsAt:1000,endsAt:2200};
+  assert.throws(()=>admin("/admission",body),{status:404});
+  admin("/schedule",{group,startsAt:1000,endsAt:2200});
+  const before=structuredClone({room,users});
+  const replaceLast=last=>[...roster.slice(0,-1),last];
+  const last=roster.at(-1);
+  for(const wrong of [null,{},[],replaceLast(null),replaceLast(roster[0]),replaceLast({...last,login:" "}),
+      replaceLast({...last,approved:0}),replaceLast({...last,allow:"true"}),replaceLast({...last,group:"Г1"})]){
+    assert.throws(()=>admin("/admission",{...body,roster:wrong}),{status:400});
+  }
+  for(const wrong of [roster.slice(1),replaceLast({...last,approved:true}),
+      replaceLast({...last,login:"unknown"}),replaceLast({...last,login:users[1].login})]){
+    assert.throws(()=>admin("/admission",{...body,roster:wrong}),{status:409});
+  }
+  for(const field of ["startsAt","endsAt"]){
+    for(const invalid of [undefined,null,String(body[field]),body[field]+0.5])
+      assert.throws(()=>admin("/admission",{...body,[field]:invalid}),{status:400});
+    assert.throws(()=>admin("/admission",{...body,[field]:body[field]+1}),{status:409});
+  }
+  assert.throws(()=>request(users[0],"/admission",body),{status:403});
+  assert.throws(()=>admin("/admission",body,2200),{status:409});
+  assert.deepEqual({room,users},before);
+  admin("/launch",{group});
+  admin("/finish",{group,openedAt:1000},1100);
+  assert.throws(()=>admin("/admission",body,1101),{status:409});
+  assert.ok(users.every(u=>!u.approved));
+});
+
+test("A review excludes both active and submitted work and can revoke only waiting students",()=>{
+  const {admin,request,open,users}=fixture(),group="Г0";
+  open(group);
+  const [submitted,active,...waiting]=users.filter(u=>u.group===group);
+  const first=request(submitted,"/start",{ack:true});
+  request(submitted,"/submit",{id:first.id,rev:0,answers:["a","b","c"]},1100);
+  request(active,"/start",{ack:true},1101);
+  const before=structuredClone([submitted,active]);
+  const deny=({login,approved})=>({login,approved,allow:false});
+  const roster=waiting.map(deny), times={startsAt:1000,endsAt:2200};
+  for(const row of [submitted,active])
+    assert.throws(()=>admin("/admission",{group,...times,roster:[...roster,deny(row)]},1200),{status:409});
+  const out=admin("/admission",{group,roster,...times},1201);
+  assert.deepEqual([submitted,active],before);
+  assert.ok(waiting.every(u=>!u.approved && u.group===group));
+  assert.equal(out.students.filter(r=>r.approved).length,2);
+  assert.equal(out.students.some(r=>"answers" in r),false);
+  assert.throws(()=>request(waiting[0],"/start",{ack:true},1202),{status:403});
+});
+
+test("A group correction can move a student without approving them; a no-op preserves the prior decision",()=>{
+  const {users,admin}=fixture(),u=users[0];
+  const initial={login:u.login,previous:u.group,group:u.group};
+  admin("/group",{...initial,approve:false});
+  assert.equal(u.approved,false);
+  admin("/group",initial);
+  assert.equal(u.approved,true);
+  admin("/group",{...initial,approve:false});
+  assert.equal(u.approved,true);
+  assert.throws(()=>admin("/group",{...initial,group:"Г1",approve:"false"}),{status:400});
+  assert.equal(u.group,initial.group);
+  admin("/group",{...initial,group:"Г1",approve:false});
+  assert.equal(u.group,"Г1");
+  assert.equal(u.approved,false);
+  assert.throws(()=>admin("/group",{...initial,approve:false}),{status:409});
+  admin("/group",{login:u.login,previous:"Г1",group:"Г1"});
+  assert.equal(u.approved,true);
 });

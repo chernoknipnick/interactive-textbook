@@ -55,7 +55,7 @@
       location.replace(account);
     };
     document.getElementById("entry").hidden=true;
-    const main=document.createElement("script");main.src="app.js?v=46";
+    const main=document.createElement("script");main.src="app.js"+new URL(script.src).search;
     main.onerror=()=>message("Не удалось загрузить экзамен. Проверьте подключение и обновите страницу.");
     document.head.append(main);
   }

@@ -30,7 +30,9 @@ FIXTURE = (REPO/"tests/browser/account_fixture.js").read_text("utf8")
 NODE = """
 import {processRequest} from './gateway.mjs';
 import {createInterface} from 'node:readline';
-const room={schedules:[]}, rows=[{state:{login:"java_demo",group:"КСП 242",approved:false,attempt:null}}];
+const room={schedules:[]}, rows=["java_demo","java_other","java_absent"].map(login=>({
+  state:{login,group:"КСП 242",approved:false,attempt:null}
+}));
 const materials={tickets:{1:{title:"Билет 01",theory:"Учебный вопрос",java:"class Example {}",task:"Напишите функцию."}},
   keys:{1:{theory:"Тестовый ключ",expected:"0",why:"Пример"}}, starters:{1:"public class Main {}"}};
 for await (const line of createInterface({input:process.stdin})) {
@@ -182,9 +184,26 @@ def main():
             expect(teacher.locator("#scheduleList")).to_contain_text("КСП 242")
             expect(teacher.locator("#scheduleBox")).not_to_have_attribute("open","")
             expect(teacher.locator("#groupFilter")).to_have_value("КСП 242")
-            teacher.click("#roster [data-login=java_demo] .editGroup")
-            with teacher.expect_response(lambda r:r.url.endswith("/group")):
-                teacher.click("#groupSave")
+            expect(teacher.locator("#admissionAll")).to_be_checked()
+            expect(teacher.locator("#admissionList input:checked")).to_have_count(3)
+            absent = teacher.locator("#admissionList [data-login=java_absent]")
+            absent.uncheck()
+            teacher.fill("#find","java_demo")
+            with teacher.expect_response(lambda r:r.url.endswith("/desk")):
+                pass
+            expect(absent).not_to_be_checked()
+            expect(teacher.locator("#saveAdmission")).to_have_text("Допустить 2 из 3")
+            expect(teacher.locator("#launch")).to_be_disabled()
+            with teacher.expect_response(lambda r:r.url.endswith("/admission") and r.ok):
+                teacher.click("#saveAdmission")
+            expect(teacher.locator("#admissionBody")).to_be_hidden()
+            expect(teacher.locator("#admissionSummary")).to_contain_text("Допущено 2 из 3")
+            teacher.click("#admissionToggle")
+            expect(absent).not_to_be_checked()
+            expect(teacher.locator("#saveAdmission")).to_be_disabled()
+            teacher.fill("#find","")
+            expect(teacher.locator("#roster [data-login=java_absent]")).to_contain_text("Ждёт допуска")
+            assert requests.count(("teacher","/admission")) == 1
             learner.click("#exam-check")
             expect(learner.locator("#exam-schedule")).to_contain_text("МСК")
             learner.click("#exam-enter")
@@ -212,6 +231,8 @@ def main():
             with learner.expect_response(lambda r:r.url.endswith("/save")):
                 learner.fill("#answer-1", "Демонстрационный ответ")
             expect(teacher.locator("#roster .working")).to_have_count(1,timeout=10000)
+            expect(teacher.locator("#admissionList input")).to_have_count(2)
+            expect(teacher.locator("#admissionList [data-login=java_demo]")).to_have_count(0)
             # Disconnect only the fictional API. Check replay after reconnect and
             # retention across a refresh before an unacknowledged draft arrives.
             connection["offline"] = True

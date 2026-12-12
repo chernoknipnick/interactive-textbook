@@ -36,7 +36,7 @@
     </button>
     <button id="finish" class="danger" hidden>Завершить для группы</button>
   </div>
-  <p class="rules" id="startRules">Выберите группу и укажите начало выдачи билетов.</p>
+  <p class="rules" id="startRules">Выберите группу из расписания, проверьте допуск и в назначенное время начните экзамен.</p>
   <details id="scheduleBox">
     <summary>Создать экзамен · расписание групп <span id="scheduleCount"></span></summary>
     <form id="scheduleForm">
@@ -46,9 +46,26 @@
       <button id="scheduleSave">Создать экзамен</button>
     </form>
     <div id="scheduleError" role="alert"></div>
-    <p>В выбранное время нажмите «Начать экзамен». На получение билета есть 90 минут. На решение у каждого свои 90 минут с момента выдачи, две замены по −5 минут.</p>
+    <p>После создания отметьте, кому можно получить билет. В назначенное время нажмите «Начать экзамен». На выдачу есть 90 минут. На решение у каждого свои 90 минут с момента получения билета, две замены по −5 минут.</p>
     <div id="scheduleList"></div>
   </details>
+  <div id="admissionBox" hidden>
+    <button id="admissionToggle" aria-expanded="false" aria-controls="admissionBody">
+      <span id="admissionTitle"></span>
+      <span id="admissionSummary"></span>
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><path d="m3 6 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+    </button>
+    <div id="admissionBody" hidden>
+      <p id="admissionHelp">Снимите галочки у тех, кому нельзя выдавать билет. Если кого-то нет, попросите открыть «Экзамен» в личном кабинете.</p>
+      <div id="admissionActions">
+        <label><input id="admissionAll" type="checkbox" aria-controls="admissionList">Выбрать всех</label>
+        <span id="admissionInfo" role="status"></span>
+        <button id="saveAdmission" aria-describedby="admissionInfo">Допустить</button>
+      </div>
+      <div id="admissionError" role="alert"></div>
+      <div id="admissionList" role="group" aria-labelledby="admissionTitle"></div>
+    </div>
+  </div>
   <div class="tools">
   <div class="counts" role="group" aria-label="Фильтр по состоянию">
     <button data-filter="all" aria-pressed="true">В группе<b>0</b></button>

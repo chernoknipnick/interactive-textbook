@@ -4,7 +4,7 @@ const fail = (status, message) => { throw Object.assign(new Error(message), {sta
 const bad = message => fail(400,message);
 const conflict = message => fail(409,message);
 const dayLimit = 253402300799999;
-const teacherPaths = new Set(["/schedule","/unschedule","/launch","/finish","/extend","/group","/grade"]);
+const teacherPaths = new Set(["/schedule","/unschedule","/launch","/finish","/extend","/group","/admission","/grade"]);
 const studentPaths = new Set(["/start","/open","/observe","/save","/submit","/swap"]);
 const slot = (room,name) => room.schedules?.find(s => s.group === name) ?? null;
 const inWindow = (s,now) => s.startsAt <= now && now < s.endsAt;
@@ -191,6 +191,37 @@ function scheduleAction(path,b,room,now) {
   }
 }
 
+function reviewAdmission({group,roster,startsAt,endsAt},room,users,now) {
+  const name=label(group), s=slot(room,name);
+  if(!s) fail(404,"Группа не найдена в расписании.");
+  if(s.closedAt!=null || !Number.isSafeInteger(s.endsAt) || now>=s.endsAt)
+    conflict("Выдача билетов для этой группы закрыта.");
+  if(!Number.isSafeInteger(startsAt) || !Number.isSafeInteger(endsAt))
+    bad("Передайте начало и конец выдачи билетов.");
+  if(startsAt!==s.startsAt || endsAt!==s.endsAt)
+    conflict("Время выдачи изменилось. Обновите расписание и проверьте список.");
+  if(!Array.isArray(roster) || !roster.length) bad("Передайте непустой список допуска для выбранной группы.");
+  const choices=new Map();
+  for(const entry of roster) {
+    if(!entry || typeof entry.login!=="string" || !entry.login.trim() ||
+        typeof entry.approved!=="boolean" || typeof entry.allow!=="boolean" ||
+        Object.keys(entry).some(k=>!["login","approved","allow"].includes(k)))
+      bad("Проверьте логины и отметки допуска.");
+    if(choices.has(entry.login)) bad("В списке допуска повторяется логин.");
+    choices.set(entry.login,entry);
+  }
+
+  // Only a complete, unambiguous snapshot of this group's waiting students
+  // can be reviewed. Do not apply a single checkbox before validating them all.
+  const waiting=users.filter(u=>u.group===name && u.attempt==null);
+  if(waiting.length!==choices.size || new Set(waiting.map(u=>u.login)).size!==waiting.length ||
+      waiting.some(u=>choices.get(u.login)?.approved!==approved(u)) ||
+      users.some(u=>choices.has(u.login) && (u.group!==name || u.attempt!=null)))
+    conflict("Список, билеты или допуск изменились. Обновите группу и проверьте отметки.");
+  for(const u of waiting) u.approved=choices.get(u.login).allow;
+  s.admissionReviewed=true;
+}
+
 function grade(a,b,now) {
   if(!isDone(a) || b.rev!==a.gradeRev) conflict("Обновите журнал и проверьте баллы.");
   // A duplicated or outdated retry must never turn into a manual grade.
@@ -215,16 +246,21 @@ function grade(a,b,now) {
 }
 
 function teacherAction({path,body:b,room,users,now,tickets,starters}) {
-  if(path==="/group") {
+  if(path==="/admission") {
+    reviewAdmission(b,room,users,now);
+  } else if(path==="/group") {
     const name=label(b.group,true);
     if(typeof b.login!=="string" || typeof b.previous!=="string") bad("Укажите логин и текущую группу.");
+    if(b.approve!==undefined && typeof b.approve!=="boolean") bad("Проверьте отметку допуска.");
     const found=users.filter(u=>u.login===b.login);
     if(found.length!==1) fail(404,"Не найден однозначный логин.");
     const u=found[0];
     if((u.group??"")!==b.previous) conflict("Группа уже изменилась.");
     if(u.attempt && u.attempt.examGroup!==name) conflict("Нельзя сменить группу после выдачи билета.");
+    // A transfer without approval cannot carry over permission from another
+    // group. Re-selecting the same group must leave its existing decision intact.
+    u.approved=b.approve===false ? u.group===name && approved(u) : !!name;
     u.group=name;
-    u.approved=!!name;
   } else if(path==="/extend" || path==="/grade") {
     if(!Number.isSafeInteger(b.id)) bad("Выберите попытку.");
     const found=users.filter(u=>u.attempt?.id===b.id);
@@ -266,7 +302,8 @@ export function handle(input) {
   if(typeof body!=="object" || Array.isArray(body)) bad("Некорректный запрос.");
   if(teacherPaths.has(path)) {
     if(admin!==true) fail(403,"Только преподаватель.");
-    for(const u of users) expire(u,room,now);
+    // Reviewing the waiting list must never write an existing attempt.
+    if(path!=="/admission") for(const u of users) expire(u,room,now);
     return teacherAction({...input,users,body});
   }
   if(!studentPaths.has(path)) fail(404,"Неизвестный адрес.");

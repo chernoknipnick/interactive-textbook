@@ -197,6 +197,36 @@ dialog [role=alert]{color:var(--alert);font-weight:600}
 #scheduleList button{padding:4px 10px;min-height:34px}
 #scheduleList>div>div{display:flex;flex-wrap:wrap;justify-content:end;gap:6px}
 #scheduleError{color:var(--alert);font-weight:600}
+#admissionBox{border:1px solid var(--line);border-radius:10px;background:var(--card);margin:10px 0}
+#admissionToggle{width:100%;display:flex;align-items:center;text-align:left;gap:14px;min-height:54px;background:transparent;color:var(--ink);border:0}
+#admissionToggle:hover{background:var(--tint)}
+#admissionToggle svg{flex:none;color:var(--accent)}
+#admissionToggle[aria-expanded=true] svg{transform:rotate(180deg)}
+#admissionTitle{font-size:19px;overflow-wrap:anywhere}
+#admissionSummary{margin-left:auto;font-size:15px;color:var(--soft);font-weight:550}
+#admissionBody{padding:0 16px 16px}
+#admissionBody p{margin:0;color:var(--soft);font-size:15px}
+#admissionActions{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;margin:10px 0}
+#admissionInfo{font-size:15px;color:var(--soft);flex:1 1 200px;overflow-wrap:anywhere}
+#saveAdmission{margin-left:auto;min-width:195px}
+#admissionError:not(:empty){margin-bottom:10px;font-weight:600;color:var(--alert)}
+#admissionBox label{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:44px}
+#admissionBox input{width:19px;height:19px;margin:0;accent-color:var(--accent);flex:none;cursor:pointer}
+#admissionList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:7px;max-height:clamp(225px,42vh,470px);overflow:auto;padding:3px;margin:-3px}
+#admissionList label{min-width:0;border:1px solid var(--line);border-radius:8px;padding:7px 11px;font-size:15px;line-height:1.35;font-weight:600;overflow-wrap:anywhere}
+#admissionList label:has(:checked){background:var(--tint);border-color:transparent}
+#admissionList label:hover,#admissionList label:focus-within{border-color:var(--accent)}
+#admissionList small{display:block;color:var(--soft);font-size:14px;font-weight:450}
+@media(max-width:620px){
+  #admissionToggle{display:grid;grid-template-columns:minmax(0,1fr) 18px;gap:2px 6px;padding:10px 12px}
+  #admissionToggle svg{grid-column:2;grid-row:1/3}
+  #admissionTitle{font-size:17px}
+  #admissionSummary{margin-left:0}
+  #admissionBody{padding:0 12px 12px}
+  #admissionActions{gap:4px 10px}
+  #admissionInfo{flex-basis:100%}
+  #saveAdmission{width:100%;margin:6px 0}
+}
 #launchGroup{display:flex;align-items:center;gap:10px;margin-left:auto}
 #launchGroup select{max-width:210px;width:auto;background:var(--card);margin:0}
 #roster small,.tile small{display:block;color:var(--soft);font-weight:500;overflow-wrap:anywhere}
