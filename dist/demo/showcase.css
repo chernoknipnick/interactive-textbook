@@ -27,6 +27,9 @@
 #demo-form .demo-caption{font-size:15px;color:var(--soft);line-height:1.5;margin:22px 0 0}
 .showcase-note{display:flex;align-items:center;justify-content:space-between;gap:6px 16px;flex-wrap:wrap;font:15px/1.45 system-ui,sans-serif;padding:9px max(4%,calc((100vw - 1300px)/2));background:var(--tb-accent-wash,var(--tint,#e9f2ff));color:var(--tb-ink,var(--ink,#123361))}
 .showcase-note strong{color:var(--tb-accent-ink,var(--accent,#2455ae));margin-right:8px}
+.showcase-note>div{margin-inline-end:auto}
+.showcase-note>a{color:inherit;font-weight:600;display:inline-flex;align-items:center;min-height:38px;text-underline-offset:4px}
+.showcase-note>a:hover{text-decoration-thickness:2px}
 .showcase-note button{font:inherit;font-weight:600;color:inherit;border:1px solid currentColor;border-radius:8px;cursor:pointer;padding:7px 12px;background:transparent;min-height:38px}
 .showcase-note button:hover{text-decoration:underline}
 body.account-page #auth,body.account-page #recovery,body.account-page #java-free-start{display:none!important}
