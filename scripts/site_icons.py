@@ -4,7 +4,7 @@ from pathlib import Path
 import os
 import re
 
-ASSET_VERSION = 40
+ASSET_VERSION = 43
 
 
 def add_site_icons(dist):
@@ -34,8 +34,13 @@ def add_site_icons(dist):
             links = links.replace('<!-- /textbook-icons -->', mobile_css + '\n<!-- /textbook-icons -->')
         if page != dist / "index.html":
             links = links.replace('<!-- /textbook-icons -->', f'<script src="{prefix}reader-position.js?v={ASSET_VERSION}" defer></script>\n<!-- /textbook-icons -->')
-        if page == dist / "neural-network" / "lab" / "index.html":
-            # The lab switches its own header and view in presentation mode.
+        if (dist / "neural-network") in page.parents:
+            # The lab and guide share the textbook header. The lab owns its interactive states.
+            links = re.sub(r'^.*(?:reader-position|reading-presentation|java/motion)\.js.*\n', '', links, flags=re.MULTILINE)
+            links = links.replace('<!-- /textbook-icons -->', f'<link rel="stylesheet" href="{prefix}neural-network/module.css?v={ASSET_VERSION}">\n<!-- /textbook-icons -->')
+        if (dist / "java-exam") in page.parents:
+            # Standalone tools own their headers, dialogs and navigation. In particular
+            # the textbook feedback dialog must not enter the exam's controls.
             links = re.sub(r'^.*(?:site-shell|reader-position|reading-presentation|java/motion)\.js.*\n', '', links, flags=re.MULTILINE)
         if "<!-- textbook-icons -->" in source:
             updated = re.sub(r"<!-- textbook-icons -->.*?<!-- /textbook-icons -->",

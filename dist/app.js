@@ -314,6 +314,8 @@ const materials = [
  {title:"SQL-песочница",href:"#practice",course:"Базы данных и SQL",kind:"Практика"},
  ...javaTopics.map(t=>({title:t.title,href:"#java-"+t.id,course:"Java",kind:"Лекция"})),
  ...javaWorks.map(t=>({title:t.title,href:"#java-work-"+t.id,course:"Java",kind:t.number})),
+ {title:"Распознавание цифр",href:"neural-network/lab/",course:"Нейросети",kind:"Практика"},
+ {title:"Словарь и вопросы",href:"neural-network/reference.html",course:"Нейросети",kind:"Справочник"},
  ...(window.itMaterials||[])
 ];
 const search = document.getElementById("material-search");

@@ -24,6 +24,51 @@ let activeActions = 0;
 let pendingFeedbackWrites = 0;
 const activeButtons = new Set();
 let client;
+const practiceEnabled = config.javaPractice?.enabled === true;
+const practiceSection = document.getElementById("java-practice");
+const practiceStatus = document.getElementById("java-practice-status");
+let journal, weeklyNotice;
+
+function resetPractice() {
+  journal?.reset();
+  weeklyNotice?.reset();
+  practiceSection.hidden = practiceStatus.hidden = true;
+  for (const link of practiceSection.querySelectorAll("a[data-task]")) link.removeAttribute("href");
+}
+
+async function connectPractice(isTeacher, version, groupsTask, background) {
+  if (!practiceEnabled) return;
+  const current = () => version === refreshVersion && teacher === isTeacher && !dashboard.hidden;
+  try {
+    if (isTeacher) {
+      const module = await import("./java-journal.js");
+      if (!current()) return;
+      journal = module;
+      practiceStatus.hidden = true;
+      journal.open(client);
+      const roster = await groupsTask;
+      if (current()) journal.setRoster(roster);
+    } else {
+      for (const link of practiceSection.querySelectorAll("a[data-task]")) {
+        link.href = "../java-lab/work/?task=" + link.dataset.task;
+      }
+      practiceSection.hidden = false;
+      const module = await import("./weekly-notice.js");
+      if (!current()) return;
+      weeklyNotice = module;
+      weeklyNotice.connect(client, background);
+    }
+  } catch {
+    if (!current()) return;
+    if (isTeacher && journal) journal.rosterError();
+    else {
+      practiceStatus.textContent = isTeacher
+        ? "Не удалось открыть журнал Java. Обновите страницу."
+        : "Не удалось проверить повторные задания. Обнови страницу.";
+      practiceStatus.hidden = false;
+    }
+  }
+}
 
 function message(text, error = false) {
   notice.textContent = text;
@@ -116,7 +161,7 @@ function setMode(next) {
   message("");
 }
 
-async function renderGroup(user, isTeacher, group, version) {
+async function renderGroup(user, isTeacher, group, version, roster) {
   const card = node("section", null, "card group-card");
   const heading = node("div", null, "group-head");
   heading.append(node("h3", group.name));
@@ -186,6 +231,9 @@ async function renderGroup(user, isTeacher, group, version) {
         .select("user_id,full_name").in("user_id", members.map(member => member.user_id)));
       if (version !== refreshVersion) return;
       const names = new Map(profiles.map(profile => [profile.user_id, profile.full_name]));
+      if (roster) roster.set(group.id, members.map(member => ({
+        id: member.user_id, name: names.get(member.user_id) || "Участник", joined: member.joined_at
+      })));
       const table = document.createElement("table");
       const header = document.createElement("thead");
       const headerRow = document.createElement("tr");
@@ -239,10 +287,11 @@ async function loadGroups(user, isTeacher, version) {
   if (isTeacher) query = query.eq("owner_id", user.id);
   const groups = checked(await query);
   const container = document.createDocumentFragment();
+  const roster = isTeacher && practiceEnabled ? new Map() : null;
   // Keep requests for large teaching accounts bounded.
   for (let index = 0; index < groups.length && version === refreshVersion; index += 4) {
     const cards = await Promise.all(groups.slice(index, index + 4)
-      .map(group => renderGroup(user, isTeacher, group, version)));
+      .map(group => renderGroup(user, isTeacher, group, version, roster)));
     if (version !== refreshVersion) return;
     container.append(...cards);
   }
@@ -263,6 +312,7 @@ async function loadGroups(user, isTeacher, version) {
     restoreInput.focus({preventScroll: true});
     restoreInput.setSelectionRange(active.selectionStart, active.selectionEnd);
   }
+  if (roster) return groups.map(group => ({id: group.id, name: group.name, members: roster.get(group.id) || []}));
 }
 
 async function loadFeedback(version = refreshVersion) {
@@ -341,6 +391,8 @@ async function loadFeedback(version = refreshVersion) {
 }
 
 function resetAccount() {
+  resetPractice();
+  window.textbookExam.reset();
   ++refreshVersion;
   ++accountEpoch;
   activeActions = 0;
@@ -436,6 +488,7 @@ async function loadAccount(identity, version, background) {
     if (loadingGroups) {
       groups.replaceChildren(node("p", "Загружаем группы…", "muted"));
     }
+    if (teacher !== isTeacher) resetPractice();
     teacher = isTeacher;
     describeAccount(teacher, !document.getElementById("admin-section").hidden);
     document.getElementById("account-email").textContent = user.email || "";
@@ -454,11 +507,15 @@ async function loadAccount(identity, version, background) {
       }
     } catch {}
     dashboard.hidden = false;
+    window.textbookExam.connect(user.id, profile?.full_name || user.email || "Обучающийся",
+      async () => checked(await client.auth.getSession()).session);
     recovery.hidden = true;
     loading.hidden = true;
 
+    const groupsTask = loadGroups(user, isTeacher, version);
     const updates = await Promise.allSettled([
-      loadGroups(user, isTeacher, version),
+      groupsTask,
+      connectPractice(isTeacher, version, groupsTask, background),
       loadFeedback(version),
       window.textbookAdminPanel.load(client, user, () => authIdentity === identity, background).then(({isAdmin, complete}) => {
         if (current()) describeAccount(isTeacher, isAdmin);
@@ -477,7 +534,9 @@ async function loadAccount(identity, version, background) {
     if (error.name === "AuthSessionMissingError" || error.status === 401) {
       resetAccount();
       showSignedOut();
-    } else if (!background) {
+    } else {
+      if (teacher) resetPractice();
+      if (background) return false;
       message(explain(error), true);
       retry.hidden = !dashboard.hidden || !recovery.hidden;
     }
@@ -509,7 +568,14 @@ function refreshAfterReturn() {
 }
 
 window.addEventListener("focus", refreshAfterReturn);
-window.addEventListener("pageshow", event => { if (event.persisted) refreshAfterReturn(); });
+window.addEventListener("pagehide", event => {
+  if (event.persisted && practiceEnabled) resetPractice();
+});
+window.addEventListener("pageshow", event => {
+  if (!event.persisted) return;
+  if (practiceEnabled && authIdentity && !dashboard.hidden) refresh({background:true, restart:true});
+  else refreshAfterReturn();
+});
 document.addEventListener("visibilitychange", refreshAfterReturn);
 
 document.getElementById("login-tab").onclick = () => setMode("login");

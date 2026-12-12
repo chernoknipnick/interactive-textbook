@@ -5,14 +5,12 @@
   const originals = dataset();
   const expanded = dataset(true);
   const main = document.querySelector('main');
-  const header = document.querySelector('header');
-  const launch = document.createElement('button');
-  launch.className = 'primary';
-  launch.textContent = 'Режим выступления';
-  header.append(launch);
+  const launch = document.getElementById('contest-launch');
 
   const panel = document.createElement('section');
   panel.className = 'contest';
+  panel.id = 'presentation';
+  panel.setAttribute('aria-labelledby', 'contest-title');
   panel.hidden = true;
   panel.innerHTML = `
     <div class="contest-top"><span id="contest-progress"></span><button id="contest-exit">Выйти в практикум</button></div>
@@ -38,10 +36,11 @@
     ['Один шаг меняет веса', 'Показываем сети правильный ответ и вычисляем, как поправить связи. Посмотрим на одну из них.', 'Обучить на 10 шаблонах'],
     ['Сеть узнаёт знакомую тройку', 'Предскажите результат после сдвига. Затем попросите участника нажать кнопку.', 'Сдвинуть на клетку вправо'],
     ['А теперь та же цифра правее', 'Сравните ответ сети с правильной цифрой. Какие примеры помогли бы ей узнать такую тройку?', 'Обучить на 40 примерах'],
-    ['Проверяем после второго обучения', 'Сравните три результата. Для всех проверок использовались одни и те же 60 контрольных рисунков.', 'Задать вопрос участникам'],
+    ['Проверяем после второго обучения', 'Тройка со сдвигом входила в 40 учебных рисунков. Чтобы оценить работу на новых примерах, сравните три результата на одних и тех же 60 контрольных рисунках.', 'Задать вопрос участникам'],
     ['Как узнать, что модель стала лучше?', 'Выскажите свою версию, затем выберите способ проверки.', 'Начать заново']
   ];
   let stage, model, drawing, result, update, busy, finalCheck, trainingTrace;
+  let run = 0;
   const totals = {};
   const number = value => value.toLocaleString('ru-RU', {minimumFractionDigits:3, maximumFractionDigits:3});
 
@@ -63,7 +62,7 @@
     result = estimates.indexOf(Math.max(...estimates));
   }
 
-  async function train(diverse) {
+  async function train(diverse, session) {
     model = new Network(42,16);
     const examples = diverse ? expanded : originals;
     const random = rng(431);
@@ -74,6 +73,7 @@
       if ((i+1)%250 === 0) {
         get('status').textContent = `Обучение: ${i+1} / ${TRAINING_STEPS} шагов`;
         await new Promise(resolve => setTimeout(resolve,0));
+        if (session !== run) return;
       }
     }
     const check = evaluate(model);
@@ -136,7 +136,7 @@
     return `<section class="dataset-board dataset-board--check" aria-label="Контрольные результаты">
       <h2>После обучения: ${correct} верно, ${errors.length} с ошибкой</h2>
       <p>Для проверки взяли ${finalCheck.length} отдельных рисунков. Их не использовали для обучения.</p>
-      <div class="dataset-check-bar" aria-hidden="true">${finalCheck.map((_, index) => `<i class="${index < correct ? 'dataset-hit' : 'dataset-error'}"></i>`).join('')}</div>
+      <div class="dataset-check-bar" aria-hidden="true">${finalCheck.map(item => `<i class="${item.correct ? 'dataset-hit' : 'dataset-error'}"></i>`).join('')}</div>
       <p class="dataset-legend"><span class="dataset-hit">${correct} верно</span><span class="dataset-error">${errors.length} ошибок</span></p>
       ${errors.length ? `<details class="dataset-all"><summary>Посмотреть ${errors.length} ошибок модели</summary><div class="dataset-grid">${tiles}</div></details>` : ''}
     </section>`;
@@ -188,7 +188,8 @@
   }
 
   get('next').onclick = async () => {
-    if (busy) return;
+    if (busy || panel.hidden) return;
+    const session = run;
     if (stage === 7) { reset(); return; }
     busy = true;
     get('next').disabled = get('exit').disabled = true;
@@ -203,28 +204,46 @@
         const i = drawing.indexOf(1);
         update = {...change,before:change.before[i],after:model.w1[0][i],trace:TrainingView.capture(model,drawing,3,change)};
       }
-      if (stage === 3) await train(false);
+      if (stage === 3) await train(false, session);
       if (stage === 4) { drawing = shift(drawing,1,0); predict(); }
-      if (stage === 5) await train(true);
+      if (stage === 5) await train(true, session);
+      if (session !== run) return;
       stage++;
       busy = false;
       render();
     } catch (error) {
+      if (session !== run) return;
       busy = false;
       get('next').disabled = get('exit').disabled = false;
       get('status').textContent = 'Шаг не завершён. Попробуй снова.';
       console.error(error);
     }
   };
+  function showMode() {
+    const presenting = location.hash === '#presentation';
+    if (presenting === !panel.hidden) return;
+    run++;
+    main.hidden = presenting;
+    panel.hidden = !presenting;
+    if (presenting) {
+      reset();
+    } else {
+      launch.focus({preventScroll:true});
+      launch.scrollIntoView({block:'center'});
+    }
+  }
   launch.onclick = () => {
-    main.hidden = header.hidden = true;
-    panel.hidden = false;
-    reset();
+    history.pushState({labPresentation:true},'', '#presentation');
+    showMode();
   };
   get('exit').onclick = () => {
-    panel.hidden = true;
-    main.hidden = header.hidden = false;
-    launch.focus();
-    header.scrollIntoView({block:'start'});
+    if (history.state?.labPresentation) {
+      history.back();
+      return;
+    }
+    history.replaceState(history.state,'',location.pathname + location.search);
+    showMode();
   };
+  window.addEventListener('hashchange',showMode);
+  showMode();
 })();

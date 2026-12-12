@@ -12,7 +12,7 @@ class Checks(unittest.TestCase):
             prefix,suffix,posting=line.split('|');word=previous[:int(prefix,16)]+suffix;previous=word
             ids=[i for i in range(len(index['documents'])) if int(posting[1:],16)&(1<<i)] if posting.startswith('#') else [int(i,36) for i in posting.split('.')]
             terms[word]=ids
-        fixtures=[('сводн','it/practice-04.html'),('зачёт'.replace('ё','е'),'it/credit.html'),('dex','#java-languages'),('транзакци','#05'),('инкапсуляци','#java-constructors'),('инкапсуляци','#java-oop-summary')]
+        fixtures=[('нейросет','neural-network/'), ('пиксел','neural-network/reference.html#terms'), ('тренажер','neural-network/lab/'), ('сводн','it/practice-04.html'),('зачёт'.replace('ё','е'),'it/credit.html'),('dex','#java-languages'),('транзакци','#05'),('инкапсуляци','#java-constructors'),('инкапсуляци','#java-oop-summary')]
         for token,url in fixtures:
             found={index['documents'][i]['u'] for word,ids in terms.items() if word.startswith(token) for i in ids}
             self.assertIn(url,found)

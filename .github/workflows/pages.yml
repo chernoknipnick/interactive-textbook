@@ -34,6 +34,13 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Build student Java labs
         run: python labs/java-practice/build_student.py build
+      - name: Verify the unified package and apply explicit feature switches
+        env:
+          TEXTBOOK_JAVA_PRACTICE: ${{ vars.TEXTBOOK_JAVA_PRACTICE }}
+          TEXTBOOK_JAVA_EXAM: ${{ vars.TEXTBOOK_JAVA_EXAM }}
+        run: |
+          node --test supabase/functions/java-exam/*.test.mjs labs/java-practice/test_adaptive.mjs
+          python scripts/release.py
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload static website

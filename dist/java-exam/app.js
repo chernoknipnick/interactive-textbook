@@ -1,0 +1,455 @@
+"use strict";
+const $ = id => document.getElementById(id);
+let sessionActive=true, offset=0, ticker;
+let attempt, observer, seq = 0, pending, pulse, timer, conflict, completing = false;
+let dirty = false, deviceAvailable = true;
+let checking, paused = false, detached = false, retryState = false, staleObserver = false, clockStamp = 0;
+const active = () => attempt && !attempt.finished && !detached;
+const editable = () => active() && !paused && !completing;
+const fields = [];
+const status = message => { $("status").textContent = message; };
+const values = () => fields.map(field => field.value);
+const same = (left,right) => JSON.stringify(left) === JSON.stringify(right);
+const key = () => window.examDraftPrefix + attempt.id + "/" + attempt.ticket.id;
+
+async function post(path, body) {
+  const res = await window.examRequest(path, {method: "POST", body: JSON.stringify(body)});
+  const data = await res.json();
+  if (!res.ok) {
+    if(res.status===401){
+      sessionActive=false;
+      if (active()) detach("Сессия истекла. Скопируйте правки перед повторным входом.");
+      else $("start").disabled=true;
+    }
+    const error = Error(data.error || "Действие недоступно.");
+    error.status = res.status;
+    throw error;
+  }
+  return data;
+}
+
+function draft() {
+  try {return JSON.parse(localStorage.getItem(key()));} catch {return null;}
+}
+function remember() {
+  try {
+    localStorage.setItem(key(), JSON.stringify({rev:attempt.rev, base:attempt.answers, answers:values()}));
+    deviceAvailable = true;
+  } catch {deviceAvailable = false;}
+}
+function forget() { try {localStorage.removeItem(key());} catch {} }
+function reportError(error) {
+  if (!active()) return;
+  if (error.status === 409) {
+    status("Проверяем состояние билета…");
+    syncState();
+  } else {
+    retryState=true;
+    status(deviceAvailable ? "Нет подтверждения сервера. Черновик сохранён в этом браузере. Повторите сохранение, когда связь восстановится." :
+      "Сервер не подтвердил сохранение, и хранилище браузера недоступно. Скопируйте ответы до закрытия страницы.");
+  }
+}
+
+async function save() {
+  if (!editable() || !dirty || conflict || pending) return pending;
+  const answers = values();
+  const req = post("/save", {id:attempt.id, rev:attempt.rev, answers});
+  pending = req;
+  try {
+    const saved=await req;
+    if (!active() || saved.rev < attempt.rev) return;
+    if (saved.id!==attempt.id || saved.ticket.id!==attempt.ticket.id) {
+      detach("Билет изменён в другой вкладке. Скопируйте нужные ответы перед обновлением страницы.");
+      return;
+    }
+    updateClock(saved);
+    attempt.rev=saved.rev;
+    attempt.answers=saved.answers;
+    dirty = !same(values(), attempt.answers);
+    if (dirty) {remember(); timer = setTimeout(save,400);} else {forget(); status("Черновик сохранён на сервере.");}
+  } catch (error) {reportError(error);}
+  finally {pending = null;}
+}
+
+function edit() {
+  dirty = true;
+  remember();
+  status(deviceAvailable ? "Черновик на устройстве. Идёт сохранение на сервер…" : "Хранилище браузера недоступно. Идёт сохранение на сервер…");
+  clearTimeout(timer);
+  timer = setTimeout(save,550);
+}
+
+let totalLeaves=0, notifiedLeaves=0;
+function visibilityWarning(leaves) {
+  totalLeaves=Math.max(totalLeaves,leaves||0);
+  if (!active() || document.visibilityState!=="visible" || totalLeaves<=notifiedLeaves) return;
+  notifiedLeaves=totalLeaves;
+  $("visibilityMessage").textContent=totalLeaves===1?
+    "Страница экзамена была скрыта. Событие отмечено без штрафа. Продолжайте работу в этой вкладке.":
+    "Скрытий страницы за экзамен — "+totalLeaves+". Сообщите преподавателю о повторном скрытии. Автоматического штрафа нет.";
+  $("visibilityNote").hidden=false;
+}
+$("dismissNotice").onclick=()=>{$("visibilityNote").hidden=true;};
+async function observe(reason) {
+  if (!observer || !active()) return;
+  const event = {id:attempt.id, observer, seq:++seq, state:document.visibilityState, reason};
+  try {
+    const response=await window.examRequest("/observe", {method:"POST", body:JSON.stringify(event), keepalive:true,signal:AbortSignal.timeout(7000)});
+    if (reason==="end" || observer!==event.observer || !active()) return;
+    if (response.status===409 || response.status===401) return syncState();
+    if (!response.ok) throw Error();
+    const result=await response.json();
+    if (result.stale) {
+      observer=null;
+      staleObserver=true;
+      return syncState();
+    }
+    if(result.now>=clockStamp && typeof result.group==="string"){
+      showStudent({login:$("user").textContent,group:result.group});
+    }
+    updateClock(result);
+    if (retryState || paused) syncState();
+  } catch {
+    if (active() && reason!=="end") retryState=true;
+  }
+}
+
+async function startObservations() {
+  const id = attempt.id;
+  const result = await post("/open", {id});
+  if (attempt.id !== id || !active()) return;
+  observer = result.observer;
+  seq = 0;
+  observe("open");
+}
+document.addEventListener("visibilitychange", ()=>{
+  visibilityWarning();
+  observe("change");
+});
+window.addEventListener("pagehide", ()=>observe("end"));
+window.addEventListener("pageshow", e=>{if(e.persisted) syncState();});
+window.addEventListener("online",syncState);
+
+function updateClock(remote) {
+  visibilityWarning(remote.leaves);
+  if (!active() || !Number.isFinite(remote.now) || !Number.isFinite(remote.deadline) || remote.now < clockStamp) return;
+  clockStamp=remote.now;
+  offset=remote.now-Date.now();
+  attempt.deadline=remote.deadline;
+  attempt.extraMinutes=remote.extraMinutes||0;
+  const extra=attempt.extraMinutes;
+  const total=Math.round((attempt.deadline-attempt.started)/60000);
+  const note=extra ? "Преподаватель добавил "+extra+" мин. Всего на билет "+total+" мин." : "";
+  if ($("bonus").textContent!==note) $("bonus").textContent=note;
+  $("bonus").hidden=!extra;
+  tick();
+}
+
+function showStudent({login,group}) {
+  const label=group || "Без группы";
+  if ($("user").textContent!==login) $("user").textContent=login;
+  if ($("studentGroup").textContent!==label) $("studentGroup").textContent=label;
+}
+
+// Reconcile the current attempt before sending edits after a disconnect or a conflict.
+async function syncState() {
+  if (!active() || checking) return;
+  checking=true;
+  try {
+    const response=await window.examRequest("/state",{signal:AbortSignal.timeout(6000)});
+    if (response.status===401) {
+      sessionActive=false;
+      detach("Сессия истекла. Скопируйте правки перед повторным входом.");
+      return;
+    }
+    if (!response.ok) throw Error();
+    const state=await response.json();
+    if (!active()) return;
+    showStudent(state);
+    const remote=state.attempt;
+    if (!remote || remote.id!==attempt.id || remote.ticket.id!==attempt.ticket.id) {
+      detach("Билет изменён в другой вкладке. Скопируйте нужные ответы перед обновлением страницы.");
+      return;
+    }
+    if (remote.finished) {
+      attempt=remote;
+      receipt();
+      return;
+    }
+    if (remote.rev < attempt.rev) {retryState=true;return;}
+    updateClock(remote);
+    retryState=false;
+    if (!observer && !staleObserver) await startObservations();
+    if (!active() || remote.rev < attempt.rev) return;
+    if (remote.rev>attempt.rev) {
+      const changed=!same(attempt.answers,remote.answers);
+      attempt.rev=remote.rev;
+      attempt.answers=remote.answers;
+      if (changed && !dirty) fields.forEach((f,i)=>f.value=remote.answers[i]);
+      if (dirty && changed && !same(values(),remote.answers)) {
+        conflict=true;
+        $("conflict").hidden=false;
+        status("Есть другая версия ответа. Выберите, какую сохранить.");
+      }
+    }
+    if (!paused && dirty && !conflict && !pending) save();
+  } catch {
+    retryState=true;
+    if (active() && paused) $("syncNotice").textContent="Нет связи. Сдача не подтверждена. Сохраняем ваши правки до подключения.";
+  } finally {checking=false;}
+}
+
+function stopTracking() {
+  clearInterval(ticker); clearInterval(pulse); clearTimeout(timer); observer = null;
+}
+function detach(message) {
+  if (!active()) return;
+  detached=true;
+  stopTracking();
+  fields.forEach(f=>f.readOnly=true);
+  for (const id of ["swap","submit","save","template","keep","restore"]) $(id).disabled=true;
+  $("syncNotice").hidden=false;
+  $("syncNotice").textContent=message;
+  $("reload").hidden=false;
+  status(message);
+}
+
+function addField(label, prompt, code) {
+  const card = document.createElement("section");
+  card.className = "question";
+  const title = document.createElement("h2"); title.textContent = label;
+  const p = document.createElement("p"); p.textContent = prompt;
+  card.append(title,p);
+  if (code) {const pre = document.createElement("pre"); pre.textContent=code; card.append(pre);}
+  const field = document.createElement("textarea"); field.id = "answer-"+(fields.length+1);
+  field.maxLength=16000;
+  if(fields.length===2) field.className="code";
+  const name = document.createElement("label"); name.htmlFor=field.id; name.textContent="Ответ "+(fields.length+1);
+  field.addEventListener("input", edit); card.append(name,field); $("questions").append(card); fields.push(field);
+}
+
+function receipt() {
+  stopTracking();
+  const unsent=dirty && fields.length ? values() : draft()?.answers;
+  if (Array.isArray(unsent) && !same(unsent,attempt.answers)) {
+    $("unsentText").textContent=unsent.map((a,i)=>"Ответ "+(i+1)+"\n"+a).join("\n\n");
+    $("unsent").hidden=false;
+  } else forget();
+  dirty=false;
+  $("intro").hidden = $("work").hidden = true; $("done").hidden=false;
+  $("receipt").textContent = attempt.ticket.title+" · "+new Date(attempt.finished).toLocaleString("ru-RU")+". Ответы доступны преподавателю." +
+    (attempt.forced?" Преподаватель завершил экзамен. Сдан последний сохранённый вариант.":attempt.expired?" Время истекло. Сдан последний сохранённый вариант.":"");
+  status("");
+}
+
+async function show() {
+  $("intro").hidden=true;
+  if(attempt.finished) {receipt(); return;}
+  $("work").hidden=false;
+  totalLeaves=notifiedLeaves=attempt.leaves||0;
+  $("name").textContent = attempt.ticket.title;
+  addField("1. Объяснить · 2 балла",attempt.ticket.theory);
+  addField("2. Разобрать программу · 3 балла","Сначала напишите точный вывод, сохраняя переносы строк. С новой строки объясните ход выполнения.", attempt.ticket.java);
+  addField("3. Решить задачу · 5 баллов",attempt.ticket.task+" Для запуска используйте класс Main. В main добавьте две проверки с пояснением в комментарии.");
+  const local = draft();
+  const recovered = local && Array.isArray(local.answers) && local.answers.length===3 && local.answers.every(a=>typeof a==="string");
+  fields.forEach((f,i)=>f.value=recovered ? local.answers[i] : attempt.answers[i]);
+  dirty = !same(values(),attempt.answers);
+  conflict = dirty && recovered && local.rev !== attempt.rev && !same(local.base,attempt.answers);
+  $("conflict").hidden=!conflict;
+  updateClock(attempt);
+  if(conflict) status("В браузере и на сервере есть разные версии ответа.");
+  else if(dirty) {status("Восстановлен черновик с этого устройства."); save();}
+  else status("Билет открыт. Черновик сохраняется автоматически.");
+  ticker=setInterval(tick,250);
+  pulse=setInterval(()=>observer && !retryState && !paused ? observe("pulse") : syncState(),4000);
+  fields[2].spellcheck=false;
+  fields[2].addEventListener("keydown",e=>{if(e.ctrlKey && e.key==="Enter") $("run").click();});
+  try {await startObservations();} catch {syncState();}
+}
+
+$("restore").onclick=()=>{
+  fields.forEach((f,i)=>f.value=attempt.answers[i]); dirty=false; conflict=false;
+  $("conflict").hidden=true; forget(); status("Загружена версия с сервера.");
+};
+$("keep").onclick=()=>{conflict=false; $("conflict").hidden=true; edit();};
+$("save").onclick=()=>{if(dirty) save(); else status("Последняя версия уже на сервере.");};
+$("submit").onclick=async()=>{
+  if (conflict || !editable()) return;
+  const empty=fields.find(f=>!f.value.trim());
+  if(empty) {status("Перед сдачей заполните все три ответа."); empty.focus(); return;}
+  if(!confirm("Сдать билет сейчас? После сдачи изменить ответы нельзя."))return;
+  completing=true; clearTimeout(timer); $("submit").disabled=true;
+  fields.forEach(f=>f.readOnly=true);
+  try {
+    if (pending) await pending;
+    if (!active() || paused || conflict) return;
+    observe("pulse");
+    attempt=await post("/submit", {id:attempt.id,rev:attempt.rev,answers:values()});
+    receipt();
+  } catch(error) {reportError(error);}
+  finally {completing=false; if(active()) { $("submit").disabled=paused; fields.forEach(f=>f.readOnly=paused); }}
+};
+function tick(){
+  if (!active()) return;
+  const left=Math.max(0,attempt.deadline-Date.now()-offset);
+  const seconds=Math.ceil(left/1000);
+  $("timer").textContent="Осталось "+[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(n=>String(n).padStart(2,"0")).join(":");
+  $("swap").textContent="Заменить · −5 мин · осталось "+(2-attempt.swaps);
+  $("swap").disabled=attempt.swaps>=2||left<=300000||completing||conflict;
+  if(paused!==!left){
+    paused=!left;
+    fields.forEach(f=>f.readOnly=paused||completing);
+    for (const id of ["submit","save","template","keep","restore"]) $(id).disabled=paused||completing;
+    $("syncNotice").hidden=!paused;
+    if(paused) {
+      clearTimeout(timer);
+      $("syncNotice").textContent="Проверяем время и сдачу на сервере…";
+      syncState();
+    } else if (dirty && !checking) {
+      syncState();
+    }
+  }
+}
+$("swap").onclick=async()=>{
+  if(!editable()||conflict||!confirm("Получить другой билет? Текущие ответы останутся в истории. Вернуться к ним нельзя. Время уменьшится на 5 минут."))return;
+  $("swap").disabled=true;
+  if(pending) await pending.catch(()=>{});
+  if(dirty) await save();
+  if(dirty||conflict||!editable())return;
+  completing=true;
+  try {await post("/swap",{id:attempt.id,rev:attempt.rev});forget();location.reload();}
+  catch(e){completing=false;reportError(e);}
+};
+$("template").onclick=()=>{
+  if(!editable()||fields[2].value.trim()){ $("output").textContent="Каркас можно вставить только в пустой редактор.";return;}
+  fields[2].value=attempt.starter;edit();fields[2].focus();
+};
+$("run").onclick=async()=>{
+  const code=fields[2].value;
+  if(!code.trim()){ $("output").textContent="Введите код или вставьте каркас Main.java.";return;}
+  $("run").disabled=true; $("output").textContent="Запускаем Java…";
+  try{
+    const r=await studentJava.run(code,$("stdin").value);
+    $("output").textContent=(fields[2].value!==code?"Код изменился после запуска. ":"")+(r.ok?"Вывод программы":"Ошибка запуска")+String.fromCharCode(10)+(r.output||"Программа ничего не вывела.");
+  }catch{$("output").textContent="Среда Java недоступна. Ваш ответ можно сохранить.";}
+  finally{$("run").disabled=false;}
+};
+$("logout").onclick=async()=>{
+  if(pending)await pending.catch(()=>{});
+  if(dirty)await save();
+  if(dirty)return;
+  await window.leaveExam();
+};
+let gateTimer, gateRequest, gateMode, starting = false;
+function updateStart() {
+  $("start").disabled = !!attempt || starting || gateMode !== "ready" || !$("ack").checked;
+}
+function setGate(mode) {
+  if (gateMode !== mode) {
+    gateMode = mode;
+    const [title, note] = {
+      waiting: ["Ожидаем старта экзамена", "Когда преподаватель откроет экзамен, здесь можно будет получить билет. Страница обновится сама."],
+      closed: ["Экзамен завершён", "Преподаватель завершил экзамен. Выдача билетов закрыта."],
+      missing: ["Расписание не найдено", "Попросите преподавателя проверить вашу группу и время выдачи билетов."],
+      approval: ["Ожидаем допуска", "Преподаватель должен подтвердить вашу группу. После подтверждения страница обновится сама."],
+      early: ["Выдача билетов ещё не началась", "Дождитесь времени выдачи и запуска экзамена преподавателем."],
+      late: ["Выдача билетов закончилась", "Если вы не успели получить билет, обратитесь к преподавателю."],
+      ready: ["Экзамен открыт", "Подтвердите ознакомление с условиями и нажмите «Получить случайный билет». Тогда начнётся отсчёт 90 минут."],
+      offline: ["Связь с сервером потеряна", "Проверяем доступ к экзамену. Страница обновится, когда связь восстановится."]
+    }[mode];
+    $("gateTitle").textContent = title;
+    $("gateNote").textContent = note;
+  }
+  updateStart();
+}
+function showAccess(state) {
+  const slot=state.schedule;
+  $("mySchedule").hidden=!state.scheduled||!slot;
+  if (state.scheduled) {
+    if (!slot) return setGate("missing");
+    const format=t=>new Date(t).toLocaleString("ru-RU",{timeZone:"Europe/Moscow",dateStyle:"short",timeStyle:"short"});
+    const text=slot.group+" · Выдача билетов по Москве · "+format(slot.startsAt)+" — "+format(slot.endsAt)+
+      (state.approved?" · Допуск подтверждён":" · Допуск не подтверждён");
+    if ($("mySchedule").textContent!==text) $("mySchedule").textContent=text;
+    if (slot.closedAt!=null) return setGate("closed");
+    if (state.now>=slot.endsAt) return setGate("late");
+    if (!state.approved) return setGate("approval");
+    if (state.now<slot.startsAt) return setGate("early");
+  }
+  setGate(state.closedAt!=null?"closed":state.openedAt!=null?"ready":"waiting");
+}
+function stopWaiting() {
+  clearTimeout(gateTimer);
+  gateRequest?.abort();
+  gateRequest = null;
+}
+$("ack").onchange=updateStart;
+$("start").onclick=async()=>{
+  if ($("start").disabled) return;
+  starting=true;
+  stopWaiting();
+  updateStart();
+  try {
+    attempt=await post("/start",{ack:$("ack").checked});
+    await show();
+  } catch (error) {
+    if (error.status===401) return;
+    starting=false;
+    setGate("offline");
+    status("Получение билета не подтверждено. Проверяем состояние попытки…");
+    checkGate();
+  }
+};
+$("reload").onclick=()=>location.reload();
+async function checkGate() {
+  if (!sessionActive || attempt || starting || gateRequest) return;
+  clearTimeout(gateTimer);
+  const request = new AbortController();
+  gateRequest = request;
+  const timeout = setTimeout(()=>request.abort(),6000);
+  try {
+    const response=await window.examRequest("/state",{signal:request.signal});
+    if (request!==gateRequest) return;
+    if (response.status===401) {
+      sessionActive=false;
+      $("session").hidden=$("intro").hidden=true;
+      status("");
+      return;
+    }
+    if (!response.ok) throw Error();
+    const state=await response.json();
+    if (request!==gateRequest) return;
+    $("session").hidden=false;
+    showStudent(state);
+    if ($("status").textContent) status("");
+    attempt=state.attempt;
+    if (attempt) {
+      await show();
+    } else {
+      $("intro").hidden=false;
+      showAccess(state);
+    }
+  } catch {
+    if (request!==gateRequest) return;
+    if (attempt) {
+      status("Не удалось открыть билет. Обновите страницу.");
+      $("reload").hidden=false;
+    } else {
+      setGate("offline");
+      if ($("intro").hidden) status("Нет связи с сервером. Повторяем подключение…");
+    }
+  } finally {
+    clearTimeout(timeout);
+    if (request===gateRequest) {
+      gateRequest=null;
+      if (sessionActive && !attempt && !starting) gateTimer=setTimeout(checkGate,2000);
+    }
+  }
+}
+window.addEventListener("online",checkGate);
+window.addEventListener("offline",()=>{
+  if (!attempt && !$("intro").hidden) setGate("offline");
+});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden) checkGate();});
+checkGate();

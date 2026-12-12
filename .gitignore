@@ -1,2 +1,13 @@
 build/
 __pycache__/
+# Keep confidential grading material and local deployment credentials outside Pages.
+materials.json
+criteria.json
+tickets.json
+teacher-key.txt
+*.sqlite3
+.env
+.env.*
+supabase/.temp/
+supabase/.branches/
+.private/

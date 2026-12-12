@@ -93,6 +93,28 @@ def build_search_index(output):
     for page in sorted(output.rglob("*.html")):
         rel=page.relative_to(output).as_posix()
         if rel in {"index.html","404.html","it/index.html","account/index.html","lectures/course.html"}:continue
+        if rel.startswith("neural-network/"):
+            # Index the visible glossary and question headings at their actual anchors.
+            source=page.read_text(encoding="utf-8")
+            root=Document(source).root
+            def named(tags):
+                return compact(" ".join(n.text(False) for n in root.walk() if n.tag in tags))
+            def add(name,path,kind,excerpt,keywords):
+                records.append({"t":name,"u":"neural-network/"+path,"c":"Нейросети","k":kind,
+                                "s":excerpt,"text":"ИИ нейросети "+name+" "+keywords})
+            if rel.endswith("reference.html"):
+                add("Словарь нейросетей","reference.html#terms","Справочник",
+                    "От пикселя и веса до обучения и проверки модели.",named({"dt","h3"}))
+                add("Вопросы и ответы о нейросетях","reference.html#questions","Справочник",
+                    "Как проверить качество модели и объяснить её ошибки.",named({"summary"}))
+            elif rel.endswith("lab/index.html"):
+                add("Распознавание цифр","lab/","Практика",
+                    "Обучи модель и проверь её на 60 рисунках.","практикум обучение сдвиг тренажёр конструктор нейронов "+named({"h2"}))
+                add("Лист наблюдений","lab/#report","Практика",
+                    "Запиши результаты двух опытов и сохрани вывод в PDF.","опыт отчёт PDF")
+            elif rel=="neural-network/index.html":
+                add("Нейросети","","Раздел","Тренажёр, словарь и режим выступления.","искусственный интеллект выступление")
+            continue
         if not rel.startswith(("java/","it/","lectures/")) and rel!="practice.html":continue
         source=page.read_text(encoding="utf-8");title,intro,text=read_page(source)
         if rel.startswith("java/"):course="Java";url="#java-"+page.stem;kind="Практика" if page.stem.startswith("work-") else "Лекция"

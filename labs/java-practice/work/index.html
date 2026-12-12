@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Сдача лабораторной работы · Java</title>
+  <!-- The shared Monaco loader resolves its vendor files relative to the lab root. -->
+  <base href="../">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <script src="../theme-preference.js"></script>
+  <link rel="stylesheet" href="work/lab.css">
+  <script defer src="../account/config.js"></script>
+  <script defer src="../account/supabase.js"></script>
+  <script defer src="config.js"></script>
+  <script defer src="checks.js"></script>
+  <script defer src="editor.js"></script>
+  <script defer src="runner.js"></script>
+  <script defer src="work/pilot.js"></script>
+  <script defer src="work/app.js"></script>
+</head>
+<body>
+<header><nav class="wrap top" aria-label="Учебник">
+  <a class="brand" href="../#java">← К курсу Java</a>
+  <a href="./" id="freePractice">Практикум без записи</a>
+  <a href="../account/" class="btn" id="studentAccount">Личный кабинет</a>
+</nav></header>
+<main class="wrap">
+  <section id="gate" class="card" aria-labelledby="gateTitle">
+    <h1 id="gateTitle">Сдача лабораторной работы</h1>
+    <p id="gateStatus" role="status">Проверяем доступ…</p>
+    <noscript>Для работы в редакторе включи JavaScript.</noscript>
+    <div class="actions">
+      <a href="../account/" class="btn primary" id="signIn">Перейти в кабинет</a>
+      <a href="./" id="freeGate">Открыть без записи</a>
+    </div>
+  </section>
+  <section id="student" hidden>
+    <div class="route">
+      <label for="exercisePicker">Выбрать задание</label>
+      <select id="exercisePicker" disabled></select>
+      <a id="labSource" hidden target="_blank" rel="noopener">Открыть лабораторную ↗</a>
+    </div>
+    <div class="exercise-heading">
+      <div><p class="eyebrow"></p><h1></h1></div>
+      <button id="pause" hidden>Остановить запись</button>
+    </div>
+    <div class="statebar">
+      <strong id="studentState">Запись выключена</strong>
+      <small id="saveState" role="status"></small>
+    </div>
+    <section id="permission" class="card" aria-labelledby="permissionHeading">
+      <h2 id="permissionHeading">Перед началом работы</h2>
+      <p>С начала попытки браузер сохраняет черновик, время правок, вставленный код, объём копирования в редакторе, подсказки, запуски, ввод и вывод консоли. После нажатия «Сдать решение» код и история отправляются в журнал преподавателя. При сбое отправку можно повторить.</p>
+      <p id="adaptiveNotice" hidden>В этой задаче возможна подсказка по ошибке. Ещё до сдачи преподаватель увидит, на какой границе возникла ошибка, твой прогноз, подсказку и результаты похожего упражнения. Ответы на дополнительные вопросы и отзыв сохраняются при их отправке.</p>
+      <p>Экран и другие вкладки не записываются. Не вводи личные данные и пароли. Запись можно остановить, черновик останется в этом браузере.</p>
+      <label class="agreement"><input type="checkbox" id="consent" autocomplete="off">Согласен на запись решения и передачу указанных данных преподавателю для проверки работы.</label>
+      <div class="actions">
+        <button id="start" class="primary" disabled>Приступить</button>
+        <a id="freeChoice" href="./">Решать без записи и сдачи</a>
+      </div>
+    </section>
+    <div class="studio">
+    <details id="assignment" class="card task pane" open>
+      <summary><h2>Задание</h2><span class="toggle-caption"></span></summary>
+      <div class="task-grid">
+        <div>
+          <p id="instruction"></p>
+          <button id="hint" class="quiet" disabled>Показать подсказку</button>
+          <p id="hintText" class="note" aria-live="polite"></p>
+        </div>
+        <table><caption>Примеры</caption><thead><tr><th>Ввод</th><th>Вывод</th></tr></thead><tbody></tbody></table>
+      </div>
+    </details>
+<section id="editorPane" hidden class="editor"><div class="editorbar"><h2 class="file">Main.java</h2><div class="editor-actions"><button class="primary" id="run" disabled>▶ Запустить код <kbd>F5</kbd></button><button id="expandEditor" aria-pressed="false">На весь экран</button><button id="foldEditor" aria-controls="code" aria-expanded="true">Свернуть</button></div></div>
+<div id="code" aria-label="Редактор Main.java"></div>
+<div class="runbar"><span id="editorInfo">Java 21 · при первом запуске ≈23 МБ</span><div class="editor-actions"><button id="findCode" title="Поиск по коду (Ctrl+F)">Найти</button><button id="formatCode" title="Форматировать документ (Shift+Alt+F)" disabled>Форматировать</button><button id="commands" title="Команды редактора (F1)">Команды</button></div></div></section>
+<details id="consolePane" hidden class="card console pane" open><summary><h2>Консоль</h2><span class="toggle-caption"></span></summary>
+<div class="console-grid"><div id="inputPanel"><label for="stdin">Входные данные</label><textarea id="stdin" rows="3" maxlength="1024" disabled></textarea><small>Введите данные перед запуском. Можно в несколько строк.</small></div><div><h3>Вывод программы</h3><pre id="stdout" aria-live="polite">Здесь появится результат запуска.</pre><button id="goError" class="quiet compact" hidden>К строке с ошибкой</button></div></div></details>
+</div><p id="checkStatus" class="check-status" role="status" hidden></p>
+<section class="card adaptive-route" id="adaptiveRoute" aria-labelledby="adaptiveTitle" hidden>
+  <h2 id="adaptiveTitle" tabindex="-1">Твой маршрут по ЛР2</h2>
+  <p id="adaptiveReason"></p>
+  <fieldset id="adaptivePrediction" hidden>
+    <legend>По условию число 10 входит в диапазон [10; 20]?</legend>
+    <div class="actions"><button type="button" id="adaptiveYes">Да</button><button type="button" id="adaptiveNo">Нет</button></div>
+  </fieldset>
+  <p id="adaptiveAnswer" hidden></p>
+  <h3 id="adaptiveHintTitle" tabindex="-1" hidden></h3>
+  <p id="adaptiveAdvice" hidden></p>
+  <figure id="adaptiveNumberLine" hidden>
+    <div class="range-scale" aria-hidden="true">
+      <span class="range-end left">10</span><span class="range-mid">15</span><span class="range-end right">20</span>
+    </div>
+    <figcaption>Отрезок от 10 до 20 включает обе закрашенные точки.</figcaption>
+  </figure>
+  <p id="adaptiveDecision" hidden></p>
+  <details id="adaptivePractice" hidden>
+    <summary>Похожая задача · Часы работы</summary>
+    <p>Пункт выдачи открыт с 8 до 17 часов включительно. Переменная <code>hour</code> содержит целое число от 0 до 23. Напиши условие Java, которое вернёт <code>true</code>, когда пункт открыт.</p>
+    <p>Например, в 7 часов пункт закрыт, в 12 открыт. Проверь отдельно время открытия и закрытия.</p>
+    <form id="adaptiveForm">
+      <label for="adaptiveCondition">Условие внутри <code>if (…)</code></label>
+      <input id="adaptiveCondition" type="text" maxlength="240" autocomplete="off" spellcheck="false" required aria-describedby="adaptiveResult">
+      <button id="adaptiveCheck" class="primary" type="submit">Проверить условие</button>
+    </form>
+  </details>
+  <p id="adaptiveResult" role="status" hidden></p>
+  <p id="adaptiveConnection" role="status" hidden></p>
+  <div class="actions">
+    <button id="adaptiveReturn" type="button" class="quiet" hidden>Вернуться к исходному заданию</button>
+    <a class="btn" id="adaptiveContinue" hidden>Перейти к следующей задаче →</a>
+    <button id="adaptiveRefresh" type="button" class="quiet">Обновить маршрут</button>
+  </div>
+</section>
+<div class="submit-row"><button type="button" id="newAttempt" hidden>Новая попытка</button><a class="btn" id="nextTask" hidden>Следующее задание →</a><button id="checkSolution" class="primary" type="button" hidden>Проверить решение</button><button id="submit" type="button" hidden>Сдать решение</button></div>
+</section>
+
+  <footer>
+    <a href="../#java-practice">Все практические работы</a>
+    <a href="runtime/THIRD_PARTY_LICENSES.txt">Лицензии среды Java</a>
+    <a href="vendor/LICENSE">Monaco Editor</a>
+  </footer>
+</main>
+</body>
+</html>

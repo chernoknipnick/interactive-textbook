@@ -1,6 +1,7 @@
 /* Each check runs the student's current Main.java with the stated input. */
 "use strict";
 const javaChecks = (() => {
+  class AnswerError extends Error {}
   const tests = {
     "lr1-logic": [["","true\nfalse"]],
     "lr1-bits": [["","12\n45\n33\n104"]],
@@ -27,7 +28,7 @@ const javaChecks = (() => {
     if(id==="lr1-even") {
       // The exercise asks for one number in the source, tested with two values.
       const m=/\bint\s+(\w+)\s*=\s*(-?\d+)\s*;/.exec(source);
-      if(!m) throw Error("Для проверки оставьте целое число в объявлении int number = 12; или измените его значение.");
+      if(!m) throw new AnswerError("Для проверки оставьте целое число в объявлении int number = 12; или измените его значение.");
       const at=m.index+m[0].lastIndexOf(m[2]);
       return [[12,"true"],[13,"false"]].map(([value,expected])=>["",expected,{at,length:m[2].length,value:String(value)}]);
     }
@@ -66,30 +67,44 @@ const javaChecks = (() => {
     const result=await execute(sample,"");
     const actual=result.output.trim().split(/\r?\n/).map(x=>x.trim()).sort();
     const expected=Object.values(probes).map(pair=>pair[1]).sort();
-    if(!result.ok || JSON.stringify(actual)!==JSON.stringify(expected))
-      throw Error("Выведите значения самих переменных через println. Если значение переменной поменять, должен измениться и вывод.");
+    if(!result.ok) throw new Error("Не удалось выполнить проверку с заменой значений. Повторите проверку.");
+    if(JSON.stringify(actual)!==JSON.stringify(expected))
+      throw new AnswerError("Выведите значения самих переменных через println. Если значение переменной поменять, должен измениться и вывод.");
   }
-  async function check(id,code,execute,progress) {
+  async function check(id,code,execute,progress,{diagnoseRange=false}={}) {
     // Preserve positions for the even/odd literal substitution.
     const source=code.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g,s=>" ".repeat(s.length));
-    for(const [pattern,message] of required[id] || []) if(!pattern.test(source)) throw Error(message);
+    for(const [pattern,message] of required[id] || []) if(!pattern.test(source)) throw new AnswerError(message);
     const suite=cases(id,source);
     if(!suite) throw Error("Для этого задания проверка ещё не готова.");
+    const excludedBoundaries=[];
+    let firstBoundaryError;
     for(const [i,[input,expected,replace]] of suite.entries()) {
       progress("Проверяем пример "+(i+1)+" из "+suite.length+"…");
       const sample=replace ? code.slice(0,replace.at)+replace.value+code.slice(replace.at+replace.length) : code;
       const result=await execute(sample,input);
-      if(!result.ok) throw Error(result.output || "Программа завершилась с ошибкой.");
+      if(!result.ok) throw new AnswerError(result.output || "Программа завершилась с ошибкой.");
       const out=result.output.replace(/\r\n?/g,"\n").trim().split("\n").map(line=>line.trim()).join("\n");
       if(!outputsMatch(id,out,expected)) {
         const label=replace ? "Число в коде: "+replace.value+"\n" : input ? "Ввод: "+input+"\n" : "";
-        throw Error(label+"Ожидалось: "+expected+"\nПолучилось: "+(out||"(пустой вывод)"));
+        const error=new AnswerError(label+"Ожидалось: "+expected+"\nПолучилось: "+(out||"(пустой вывод)"));
+        if(diagnoseRange && id==="lr2-range" && (input==="10" || input==="20") && out==="OUT") {
+          // A boundary diagnosis also requires correct answers inside the range and on both sides.
+          firstBoundaryError??=error;
+          excludedBoundaries.push(Number(input));
+          continue;
+        }
+        throw error;
       }
+    }
+    if(firstBoundaryError) {
+      firstBoundaryError.boundaries=excludedBoundaries;
+      throw firstBoundaryError;
     }
     if(id==="lr1-int" || id==="lr1-types") {
       progress("Проверяем, меняется ли вывод вместе с переменными…");
       await checkVariables(id,code,source,execute);
     }
   }
-  return {check};
+  return {check, isAnswerError:error=>error instanceof AnswerError};
 })();

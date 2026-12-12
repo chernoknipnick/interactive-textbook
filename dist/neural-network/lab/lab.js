@@ -1,22 +1,239 @@
 'use strict';
-const {Network,sample,shift,dataset,score,rng}=DigitLab;
-const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-let net=null,hiddenSize=16,baseline=null,x=sample(3),neuron=0,pixel=2,recognized=false,busy=false,draw=false,paint=1,random=rng(781),animation=0;
-const fixed=n=>n.toFixed(4),signed=n=>(n>=0?'+':'−')+Math.abs(n).toFixed(4);
-for(let i=0;i<10;i++){for(const id of ['#example','#truth']){const o=document.createElement('option');o.value=i;o.textContent=i;$(id).append(o);}}$('#example').value='3';
-for(let i=0;i<64;i++){const b=document.createElement('button');b.className='pixel';b.type='button';b.dataset.i=i;b.setAttribute('aria-label',`Клетка ${Math.floor(i/8)+1}, ${i%8+1}`);b.addEventListener('pointerdown',e=>{if(busy)return;e.preventDefault();draw=true;paint=x[i]>.5?0:1;x[i]=paint;changed();});b.addEventListener('click',e=>{if(e.detail===0&&!busy){x[i]=x[i]>.5?0:1;changed();}});$('#drawing').append(b);const m=document.createElement('i');$('#mini-input').append(m);}
-window.addEventListener('pointerup',()=>draw=false);window.addEventListener('pointercancel',()=>draw=false);
-$('#drawing').addEventListener('pointermove',e=>{if(!draw||busy)return;e.preventDefault();const t=document.elementFromPoint(e.clientX,e.clientY);if(t?.classList.contains('pixel')){x[+t.dataset.i]=paint;changed();}});
-function buildNeurons(){$('#neurons').innerHTML='';for(let j=0;j<hiddenSize;j++){const b=document.createElement('button');b.className='neuron';b.textContent=j+1;b.setAttribute('aria-label',`Выбрать нейрон ${j+1}`);b.onclick=()=>{neuron=j;renderInside();};$('#neurons').append(b);}
+const {Network, sample, shift, dataset, score, rng} = DigitLab;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+let net = null, hiddenSize = 16, baseline = null, x = sample(3);
+let neuron = 0, pixel = 2, recognized = false, busy = false, animation = 0;
+const random = rng(781);
+const fixed = n => n.toFixed(4).replace('.', ',');
+const signed = n => (n >= 0 ? '+ ' : '− ') + fixed(Math.abs(n));
+const labScroll = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+
+// The edited drawing is no longer the template. Allow choosing that same digit to restore it.
+const custom = new Option('Свой', '');
+custom.disabled = true;
+$('#example').append(custom);
+for (let i = 0; i < 10; i++) {
+  for (const id of ['#example', '#truth']) $(id).append(new Option(String(i), String(i)));
 }
-for(let i=0;i<64;i++){const b=document.createElement('button');b.onclick=()=>{pixel=i;renderInside();};$('#weights').append(b);}
-function paintInput(){ $$('.pixel').forEach((b,i)=>{b.style.background=`rgb(${24+Math.round(x[i]*201)},${60+Math.round(x[i]*178)},${58+Math.round(x[i]*161)})`;b.setAttribute('aria-pressed',x[i]>.5);});$$('#mini-input i').forEach((m,i)=>m.style.opacity=.12+.88*x[i]);}
-function changed(){recognized=false;clearTimeout(animation);paintInput();$('#answer').innerHTML='—';$('#bars').innerHTML='';$('#stale').textContent='Рисунок изменён. Нажми «Распознать», чтобы получить новый ответ.';$('#formula').textContent='Рисунок изменён — сначала распознай его';$('#activation').textContent='Новые значения появятся после распознавания.';$('#truth').value='';$('#learning-change').textContent='Укажи правильную цифру для нового рисунка.';$('#gradient-detail').textContent='';renderInside();}
-function renderInside(){if(!net)return;const f=net.forward(x);$$('.pixel').forEach((b,i)=>b.classList.toggle('chosen',i===pixel&&recognized));$$('.neuron').forEach((b,j)=>{b.classList.toggle('selected',j===neuron);b.style.background=recognized?`rgba(20,125,112,${.08+.65*Math.abs(f.h[j])})`:'var(--neural-node-bg)';b.title=recognized?`Выход: ${fixed(f.h[j])}`:'Сначала распознай рисунок';});$('#neuron-title').textContent=`Нейрон ${neuron+1}: один расчёт под лупой`;if(recognized){const sum=f.z[neuron]-net.b1[neuron];$('#formula').innerHTML=`${fixed(sum)} ${signed(net.b1[neuron])} = ${fixed(f.z[neuron])}<br><small>сумма 64 произведений + смещение</small>`;$('#activation').textContent=`Выход нейрона: tanh(${fixed(f.z[neuron])}) = ${fixed(f.h[neuron])}. Это число передаётся всем 10 выходным нейронам.`;}$$('#weights button').forEach((b,i)=>{const w=net.w1[neuron][i];b.textContent=w.toFixed(2);b.style.background=w>=0?`rgba(20,125,112,${Math.min(.65,.1+Math.abs(w)*.5)})`:`rgba(185,92,48,${Math.min(.6,.1+Math.abs(w)*.5)})`;b.classList.toggle('chosen',i===pixel);b.setAttribute('aria-label',`Клетка ${i+1}, вес ${fixed(w)}`);});$('#weight-calculation').innerHTML=`${fixed(x[pixel])} × ${fixed(net.w1[neuron][pixel])} = ${fixed(x[pixel]*net.w1[neuron][pixel])}<br><small>клетка ${pixel+1} × её вес = вклад в сумму</small>`;}
-function recognize(animate=true){if(!net)return;recognized=true;if(animate){pixel=x.reduce((best,v,i)=>Math.abs(v*net.w1[neuron][i])>Math.abs(x[best]*net.w1[neuron][best])?i:best,0);}const f=net.forward(x),best=f.p.indexOf(Math.max(...f.p));$('#answer').innerHTML=`${best} <small>предположение сети</small>`;$('#bars').innerHTML=f.p.map((p,k)=>`<div class="bar-row ${k===best?'winner':''}"><span>${k}</span><div class="track"><div class="fill" style="width:${p*100}%"></div></div><span>${(p*100).toFixed(1)}%</span></div>`).join('');$('#stale').textContent=x.every(v=>v===0)?'Поле пустое. Это не осмысленная цифра, но сеть всё равно распределила оценки между 10 классами.':'Оценки вычислены для текущего рисунка. Веса при распознавании не менялись.';renderInside();if(animate){const blocks=[$('#mini-input'),$('#neurons'),$('#answer')];blocks.forEach(b=>b.classList.remove('pulse'));let i=0;const next=()=>{if(i>=blocks.length)return;blocks[i++].classList.add('pulse');animation=setTimeout(next,550);};clearTimeout(animation);next();} }
-$('#recognize').onclick=()=>{recognize();setStep(1,false);};
-$('#example').onchange=()=>{x=sample(+$('#example').value);changed();};$('#clear').onclick=()=>{x=Array(64).fill(0);changed();};$('#shift').onclick=()=>{x=shift(x,1,0);changed();};$('#noise').onclick=()=>{x=x.map(v=>random()<.10?1-v:v);changed();};
-function measure(before,after){$('#metric-before').textContent='До действия: верных ответов';$('#metric-after').textContent='После действия: верных ответов';$('#score-before').textContent=`${before} / 60`;$('#score-after').textContent=`${after} / 60`;if(baseline!==null){$('#journey-baseline').textContent=baseline+' / 60';$('#journey-now').textContent=after+' / 60';}}
+$('#example').value = '3';
+
+// One tab stop per grid. Arrow keys move the focus, space or enter activates the button.
+function tabStop(container, button) {
+  const prior = container.querySelector('button[tabindex="0"]');
+  if (prior) prior.tabIndex = -1;
+  button.tabIndex = 0;
+}
+function keyboardGrid(container, columns) {
+  container.addEventListener('keydown', e => {
+    if (busy || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const items = [...container.children];
+    const current = items.indexOf(e.target);
+    if (current < 0) return;
+    const rowStart = current - current % columns;
+    const rowEnd = Math.min(rowStart + columns - 1, items.length - 1);
+    const next = {
+      ArrowLeft: Math.max(rowStart, current - 1), ArrowRight: Math.min(rowEnd, current + 1),
+      ArrowDown: current + columns, ArrowUp: current - columns,
+      Home: rowStart, End: rowEnd
+    }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    if (items[next]) {
+      tabStop(container, items[next]);
+      items[next].focus();
+    }
+  });
+}
+keyboardGrid($('#drawing'), 8);
+keyboardGrid($('#weights'), 8);
+keyboardGrid($('#neurons'), 4);
+
+let drawingPointer = null, paint = 1;
+for (let i = 0; i < 64; i++) {
+  const b = document.createElement('button');
+  b.className = 'pixel';
+  b.type = 'button';
+  b.tabIndex = i === 0 ? 0 : -1;
+  b.dataset.i = i;
+  b.setAttribute('aria-label', 'Клетка ' + (Math.floor(i / 8) + 1) + ', ' + (i % 8 + 1));
+  b.addEventListener('pointerdown', e => {
+    if (busy || e.button !== 0 || !e.isPrimary || drawingPointer !== null) return;
+    e.preventDefault();
+    tabStop($('#drawing'), b);
+    drawingPointer = e.pointerId;
+    $('#drawing').setPointerCapture(e.pointerId);
+    paint = x[i] > .5 ? 0 : 1;
+    x[i] = paint;
+    changed();
+  });
+  b.addEventListener('click', e => {
+    if (e.detail === 0 && !busy) {
+      x[i] = x[i] > .5 ? 0 : 1;
+      changed();
+    }
+  });
+  $('#drawing').append(b);
+  $('#mini-input').append(document.createElement('i'));
+
+  const weight = document.createElement('button');
+  weight.type = 'button';
+  weight.tabIndex = i === pixel ? 0 : -1;
+  weight.onclick = () => { pixel = i; renderInside(); };
+  $('#weights').append(weight);
+}
+$('#drawing').addEventListener('lostpointercapture', e => {
+  if (drawingPointer === e.pointerId) drawingPointer = null;
+});
+$('#drawing').addEventListener('pointermove', e => {
+  if (drawingPointer !== e.pointerId || busy) return;
+  const cell = document.elementFromPoint(e.clientX, e.clientY);
+  if (cell?.classList.contains('pixel') && x[+cell.dataset.i] !== paint) {
+    x[+cell.dataset.i] = paint;
+    changed();
+  }
+});
+
+function buildNeurons() {
+  $('#neurons').replaceChildren();
+  for (let j = 0; j < hiddenSize; j++) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'neuron';
+    b.textContent = j + 1;
+    b.setAttribute('aria-label', 'Выбрать нейрон ' + (j + 1));
+    b.onclick = () => { neuron = j; renderInside(); };
+    $('#neurons').append(b);
+  }
+}
+function paintInput() {
+  $$('#drawing .pixel').forEach((b, i) => {
+    const channels = [24 + Math.round(x[i]*201), 60 + Math.round(x[i]*178), 58 + Math.round(x[i]*161)];
+    b.style.background = 'rgb(' + channels.join(',') + ')';
+    b.setAttribute('aria-pressed', x[i] > .5);
+  });
+  $$('#mini-input i').forEach((m, i) => m.style.opacity = .12 + .88*x[i]);
+}
+
+function changed(customDrawing = true) {
+  recognized = false;
+  clearTimeout(animation);
+  if (customDrawing) $('#example').value = '';
+  paintInput();
+  $('#answer').textContent = '—';
+  $('#bars').replaceChildren();
+  $('#stale').textContent = 'Нажми «Распознать», чтобы получить ответ на этот рисунок.';
+  $('#formula').textContent = 'Сначала нажми «Распознать»';
+  $('#activation').textContent = 'Здесь появится выход выбранного нейрона.';
+  $('#truth').value = '';
+  $('#learning-change').textContent = 'Укажи правильную цифру для этого рисунка.';
+  $('#gradient-detail').textContent = '';
+  setTrainingTrace();
+  renderInside();
+}
+
+function tint(value, intensity) {
+  const color = value >= 0 ? 'var(--lab-positive, #147d70)' : 'var(--lab-negative, #b95c30)';
+  return 'color-mix(in srgb, ' + color + ' ' + intensity + '%, var(--lab-surface, white))';
+}
+function renderInside() {
+  if (!net) return;
+  const f = recognized ? net.forward(x) : null;
+  $$('#drawing .pixel').forEach((b, i) => b.classList.toggle('chosen', i === pixel && recognized));
+  $$('#neurons .neuron').forEach((b, j) => {
+    b.classList.toggle('selected', j === neuron);
+    b.setAttribute('aria-pressed', j === neuron);
+    b.tabIndex = j === neuron ? 0 : -1;
+    b.style.background = recognized ? tint(1, 6 + 28*Math.abs(f.h[j])) : 'var(--lab-surface, white)';
+    b.title = recognized ? 'Выход нейрона ' + fixed(f.h[j]) : 'Сначала распознай рисунок';
+  });
+  $('#neuron-title').textContent = 'Нейрон ' + (neuron + 1) + ' под лупой';
+  if (recognized) {
+    const sum = f.z[neuron] - net.b1[neuron];
+    $('#formula').innerHTML = fixed(sum) + ' ' + signed(net.b1[neuron]) + ' ≈ ' + fixed(f.z[neuron]) +
+      '<br><small>Сумма 64 произведений плюс смещение. Числа округлены.</small>';
+    $('#activation').textContent = 'Выход нейрона tanh(' + fixed(f.z[neuron]) + ') ≈ ' + fixed(f.h[neuron]) +
+      '. Это число передаётся всем 10 выходным нейронам.';
+  }
+  $$('#weights button').forEach((b, i) => {
+    const w = net.w1[neuron][i];
+    b.textContent = w.toFixed(2).replace('.', ',');
+    b.dataset.sign = w >= 0 ? '+' : '−';
+    b.title = 'Вес клетки ' + (i + 1) + ' ≈ ' + fixed(w);
+    b.style.background = tint(w, Math.min(34, 7 + Math.abs(w)*38));
+    b.classList.toggle('chosen', i === pixel);
+    b.setAttribute('aria-pressed', i === pixel);
+    b.tabIndex = i === pixel ? 0 : -1;
+    b.setAttribute('aria-label', 'Клетка ' + (i + 1) + ', вес ' + fixed(w));
+  });
+  $('#weight-calculation').innerHTML = fixed(x[pixel]) + ' × ' + fixed(net.w1[neuron][pixel]) +
+    ' ≈ ' + fixed(x[pixel]*net.w1[neuron][pixel]) + '<br><small>Клетка ' + (pixel + 1) +
+    '. Яркость, умноженная на вес, даёт вклад в сумму.</small>';
+}
+
+function recognize(animate = true) {
+  if (!net) return;
+  recognized = true;
+  if (animate) {
+    const weights = net.w1[neuron];
+    pixel = x.reduce((best, v, i) => Math.abs(v*weights[i]) > Math.abs(x[best]*weights[best]) ? i : best, 0);
+  }
+  const f = net.forward(x), best = f.p.indexOf(Math.max(...f.p));
+  $('#answer').innerHTML = best + ' <small>предположение сети</small>';
+  $('#bars').innerHTML = f.p.map((p, k) =>
+    '<div class="bar-row ' + (k === best ? 'winner' : '') + '"><span>' + k +
+    '</span><div class="track"><div class="fill" style="width:' + p*100 + '%"></div></div><span>' +
+    (p*100).toFixed(1).replace('.', ',') + '%</span></div>'
+  ).join('');
+  $('#stale').textContent = x.every(v => v === 0)
+    ? 'Поле пустое. Сеть всё равно выбирает одну из десяти цифр. При равных оценках показана первая из них.'
+    : 'Оценки вычислены для текущего рисунка. Из-за округления сумма может слегка отличаться от 100 %.';
+  renderInside();
+  clearTimeout(animation);
+  const blocks = [$('#mini-input'), $('#neurons'), $('#answer')];
+  blocks.forEach(b => b.classList.remove('pulse'));
+  if (animate && labScroll() !== 'instant') {
+    let i = 0;
+    const next = () => {
+      if (i === blocks.length) return;
+      blocks[i++].classList.add('pulse');
+      animation = setTimeout(next, 550);
+    };
+    next();
+  }
+}
+$('#recognize').onclick = () => {
+  recognize();
+  setStep(1, false);
+  const bounds = $('#answer').getBoundingClientRect();
+  if (bounds.top < 0 || bounds.bottom > innerHeight) {
+    $('.result-card').scrollIntoView({behavior:labScroll(), block:'start'});
+  }
+};
+$('#example').onchange = () => { x = sample(+$('#example').value); changed(false); };
+$('#clear').onclick = () => { x = Array(64).fill(0); changed(); };
+$('#shift').onclick = () => { x = shift(x, 1, 0); changed(); };
+$('#noise').onclick = () => {
+  let flips = 0;
+  x = x.map(v => {
+    if (random() >= .10) return v;
+    flips++;
+    return 1 - v;
+  });
+  if (!flips) {
+    const i = Math.floor(random()*64);
+    x[i] = 1 - x[i];
+  }
+  changed();
+};
+
+function measure(before, after) {
+  $('#metric-before').textContent = 'До действия';
+  $('#metric-after').textContent = 'После действия';
+  $('#score-before').textContent = before + ' / 60';
+  $('#score-after').textContent = after + ' / 60';
+  $('#journey-baseline').textContent = baseline + ' / 60';
+  $('#journey-now').textContent = after + ' / 60';
+}
 function setTrainingTrace(html = '') {
   let host = $('#training-trace');
   if (!host) {
@@ -26,27 +243,165 @@ function setTrainingTrace(html = '') {
   }
   host.innerHTML = html;
 }
-$('#train-one').onclick=()=>{if(busy)return;const v=$('#truth').value;if(v===''){$('#learning-change').textContent='Выбери правильную цифру в поле выше. Сеть не знает её без твоей подсказки.';$('#truth').focus();return;}if(x.every(v=>v===0)){$('#learning-change').textContent='Сначала нарисуй цифру или выбери готовый пример. Пустое поле не будем выдавать за цифру.';return;}const beforeScore=score(net);const r=net.train(x,+v);setTrainingTrace(TrainingView.render(TrainingView.capture(net,x,+v,r),{call:'const r=net.train(x,+v);'}));neuron=0;let best=0;for(let i=1;i<64;i++)if(Math.abs(net.w1[0][i]-r.before[i])>Math.abs(net.w1[0][best]-r.before[best]))best=i;pixel=best;recognize(false);measure(beforeScore,score(net));$('#learning-change').innerHTML=`Ошибка на этом рисунке: <b>${fixed(r.loss)} → ${fixed(r.afterLoss)}</b>.<br>Нейрон 1, вес клетки ${pixel+1}: <b>${fixed(r.before[pixel])} → ${fixed(net.w1[0][pixel])}</b>.<br>Один шаг не гарантирует улучшения на остальных рисунках.`;$('#gradient-detail').textContent=`Для выбранного изменения: ${fixed(r.before[pixel])} − ${r.rate} × ${fixed(r.dh*x[pixel])} = ${fixed(net.w1[0][pixel])}.`;$('#model-state').textContent=`Весá изменены по твоей подсказке. Всего шагов обучения: ${net.steps}.`;};
-function setBusy(v){busy=v;$$('button,select').forEach(b=>b.disabled=v);}
-async function trainSet(diverse){if(busy)return;setBusy(true);const before=score(net);net=new Network(42,hiddenSize);const data=dataset(diverse),r=rng(431);let trace;for(let i=0;i<4000;i++){const t=data[Math.floor(r()*data.length)];const change=net.train(t.x,t.y);if(i===0)trace=TrainingView.capture(net,t.x,t.y,change);if(i%250===0){$('#model-state').textContent=`Обучение: ${i} / 4000 шагов…`;await new Promise(resolve=>setTimeout(resolve,0));}}setBusy(false);setTrainingTrace(TrainingView.render(trace,{runSize:data.length,call:'const change=net.train(t.x,t.y);'}));measure(before,score(net));$('#metric-before').textContent='Предыдущая сеть: верных';$('#metric-after').textContent='Новая сеть: верных';$('#model-state').textContent=`Обучено на ${data.length} учебных примерах. Выполнено 4000 шагов. Данные ${diverse?'включают сдвиги':'содержат только исходные шаблоны'}.`;$('#learning-change').textContent='Сеть переобучена с исходных случайных весов. Теперь можно сделать отдельный шаг на своём рисунке.';$('#gradient-detail').textContent='';recognize();}
-$('#train-base').onclick=()=>trainSet(false);$('#train-rich').onclick=()=>trainSet(true);$('#reset').onclick=()=>{setTrainingTrace();const before=score(net);net=new Network(42,hiddenSize);measure(before,score(net));$('#model-state').textContent='Обучение сброшено. Веса случайные: сеть ещё не училась распознавать цифры.';$('#learning-change').textContent='После сброса можно обучить сеть на наборе примеров или на своём рисунке.';$('#gradient-detail').textContent='';recognize(false);};
-const instructions=[['Начни с одного нажатия','Выбери пример или нарисуй цифру. Нажми «Распознать». Сеть использует веса, но не меняет их.'],['Проследи один расчёт','Выбери круглый нейрон. Раскрой «Покажи веса» и нажми на клетку: вход × вес даёт вклад в сумму.'],['Исправь и проверь','Укажи правильную цифру и сделай шаг обучения. Сравни ошибку на рисунке и число верных ответов на новых примерах.']];
-function setStep(i,scroll=true){$$('[data-step]').forEach(b=>b.classList.toggle('active',+b.dataset.step===i));$('#instruction').innerHTML=`<b>${instructions[i][0]}</b>${instructions[i][1]}`;if(i===1&&scroll)$('#weights-details').open=true;if(scroll)(i===2?$('#train-card'):i===1?$('#inside-card'):$('#drawing')).scrollIntoView({behavior:'smooth',block:'center'});}
-$$('[data-step]').forEach(b=>b.onclick=()=>setStep(+b.dataset.step));
-paintInput();window.labDebug={get net(){return net;},get input(){return x;}};
 
-function createNetwork(){
- setTrainingTrace();
- hiddenSize=+$('#hidden-size').value;net=new Network(42,hiddenSize);neuron=0;pixel=2;recognized=false;baseline=score(net);buildNeurons();
- $('#experience').hidden=false;$('#builder-status').textContent=`Сеть 64 → ${hiddenSize} → 10 создана. Обучение ещё не запускалось.`;
- $('#hidden-count').textContent=hiddenSize+' нейронов';$('#network-count').textContent=`Сеть содержит ${74*hiddenSize} весов и ${hiddenSize+10} смещений. Это реальные параметры модели.`;
- $('#architecture-note').textContent=`Текущая архитектура: 64 → ${hiddenSize} → 10, tanh и softmax.`;
- $('#model-state').textContent='Сеть создана со случайными весами. Пока она не училась. Даже верный ответ на одну цифру может быть случайным.';
- $('#create-network').textContent='Создать заново без обучения';$('#hidden-size').dataset.applied=hiddenSize;
- $('#gradient-detail').textContent='';changed();measure(baseline,baseline);$('#metric-before').textContent='Без обучения: верных';$('#metric-after').textContent='Сейчас: верных';
- setStep(0,false);$('#instruction').innerHTML='<b>Сеть создана. Проверь её до обучения</b>Нажми «Распознать». Пока веса случайные. Затем раскрой один расчёт и переходи к обучению.';
- $('#journey-note').textContent='Сохраняем результат новой необученной сети. После обучения сравним с ним на тех же 60 контрольных рисунках.';
- startAssembly();
+function describeModel() {
+  const size = +$('#hidden-size').value;
+  if (!net) {
+    $('#builder-status').textContent = 'Выбери размер скрытого слоя и нажми «Создать сеть».';
+  } else {
+    const prefix = 'Текущая сеть 64 → ' + net.hidden + ' → 10. ';
+    $('#builder-status').textContent = prefix + (size !== hiddenSize ?
+      'Новый размер применится после «Создать заново». Обучение будет сброшено.' :
+      net.steps ? 'Выполнено шагов обучения — ' + net.steps + '.' : 'Сеть пока не обучена.');
+  }
 }
-$('#create-network').onclick=createNetwork;
-$('#hidden-size').onchange=()=>{$('#builder-status').textContent=net?'Выбран новый размер. Он применится после «Создать заново»: текущее обучение будет сброшено.':'Выбери размер скрытого слоя и нажми «Создать сеть».';};
+$('#truth').onchange = () => {
+  $('#learning-change').textContent = $('#truth').value ?
+    'Выбрана метка ' + $('#truth').value + '. Нажми «Сделать один шаг обучения».' :
+    'Выбери цифру, чтобы сеть смогла сравнить свой прогноз с правильным ответом.';
+  $('#gradient-detail').textContent = '';
+  setTrainingTrace();
+};
+$('#train-one').onclick = () => {
+  if (busy || !net) return;
+  const v = $('#truth').value;
+  if (v === '') {
+    $('#learning-change').textContent = 'Выбери правильную цифру в поле выше. Сеть не знает её без твоей подсказки.';
+    $('#truth').focus();
+    return;
+  }
+  if (x.every(value => value === 0)) {
+    $('#learning-change').textContent = 'Сначала нарисуй цифру или выбери готовый пример. Пустое поле не будем выдавать за цифру.';
+    return;
+  }
+  const beforeScore = score(net);
+  const r = net.train(x, +v);
+  const trace = TrainingView.capture(net, x, +v, r);
+  setTrainingTrace(TrainingView.render(trace, {call:'const r = net.train(x, +v);'}));
+  neuron = 0;
+  pixel = trace.index;
+  recognize(false);
+  measure(beforeScore, score(net));
+  $('#learning-change').innerHTML = 'Ошибка на этом рисунке <b>' + fixed(r.loss) + ' → ' + fixed(r.afterLoss) +
+    '</b>.<br>Нейрон 1, вес клетки ' + (pixel + 1) + ' <b>' + fixed(trace.oldWeight) + ' → ' + fixed(trace.newWeight) +
+    '</b>.<br>Один шаг не гарантирует улучшения на остальных рисунках.';
+  $('#gradient-detail').textContent = 'Для этой связи ' + fixed(trace.oldWeight) + ' − ' + fixed(r.rate) +
+    ' × (' + fixed(trace.gradient) + ') ≈ ' + fixed(trace.newWeight) + '.';
+  $('#model-state').textContent = 'Сеть обновлена по твоей подсказке. Всего шагов обучения — ' + net.steps + '.';
+  describeModel();
+  setStep(2, false);
+};
+
+// Build a fresh candidate independently. A failed run must leave the learner's model usable.
+async function trainSet(diverse) {
+  if (busy || !net) return;
+  const controls = $$('.builder button, .builder select, #experience button, #experience select, #contest-launch')
+    .filter(b => !b.disabled);
+  const focus = document.activeElement;
+  busy = true;
+  controls.forEach(b => b.disabled = true);
+  try {
+    const before = score(net);
+    const candidate = new Network(42, hiddenSize);
+    const data = dataset(diverse), r = rng(431);
+    let trace;
+    for (let i = 0; i < 4000; i++) {
+      const t = data[Math.floor(r()*data.length)];
+      const change = candidate.train(t.x, t.y);
+      if (i === 0) trace = TrainingView.capture(candidate, t.x, t.y, change);
+      if ((i + 1) % 250 === 0) {
+        $('#model-state').textContent = 'Обучение ' + (i + 1) + ' / 4000 шагов…';
+        await new Promise(resolve => setTimeout(resolve, 0));
+      }
+    }
+    const after = score(candidate);
+    const detail = TrainingView.render(trace, {runSize:data.length, call:'const change = candidate.train(t.x, t.y);'});
+    net = candidate;
+    setTrainingTrace(detail);
+    measure(before, after);
+    $('#metric-before').textContent = 'Предыдущая сеть';
+    $('#metric-after').textContent = 'Новая сеть · ' + data.length + (diverse ? ' примеров' : ' шаблонов');
+    $('#model-state').textContent = 'Сеть обучена на ' + data.length + ' рисунках за 4000 шагов. ' +
+      (diverse ? 'В набор входят сдвинутые цифры.' : 'В набор входят только исходные шаблоны.');
+    $('#learning-change').textContent = 'Обучение началось с исходных весов. Теперь можно сделать отдельный шаг на своём рисунке.';
+    $('#gradient-detail').textContent = '';
+    recognize();
+    describeModel();
+    setStep(2, false);
+  } catch (error) {
+    $('#model-state').textContent = 'Не удалось завершить обучение. Попробуй ещё раз.';
+    console.error(error);
+  } finally {
+    busy = false;
+    controls.forEach(b => b.disabled = false);
+    if (controls.includes(focus) && !$('main').hidden) focus.focus({preventScroll:true});
+  }
+}
+$('#train-base').onclick = () => trainSet(false);
+$('#train-rich').onclick = () => trainSet(true);
+$('#reset').onclick = () => {
+  if (!net || busy) return;
+  setTrainingTrace();
+  const before = score(net);
+  net = new Network(42, hiddenSize);
+  measure(before, score(net));
+  describeModel();
+  $('#model-state').textContent = 'Обучение сброшено. Восстановлены исходные веса и нулевые смещения.';
+  $('#learning-change').textContent = 'После сброса можно обучить сеть на наборе примеров или на своём рисунке.';
+  $('#gradient-detail').textContent = '';
+  recognize(false);
+  setStep(0, false);
+};
+const instructions = [
+  ['Начни с одного нажатия', 'Выбери пример или нарисуй цифру. Нажми «Распознать». Сеть использует веса, сохраняя их значения.'],
+  ['Проследи один расчёт', 'Выбери круглый нейрон. Раскрой «Покажи веса» и нажми на клетку. Вклад в сумму равен произведению яркости и веса.'],
+  ['Исправь и проверь', 'Укажи правильную цифру и сделай шаг обучения. Сравни ошибку на рисунке и число верных ответов на новых примерах.']
+];
+function setStep(i, scroll = true) {
+  $$('[data-step]').forEach(b => {
+    b.classList.toggle('active', +b.dataset.step === i);
+    b.setAttribute('aria-pressed', +b.dataset.step === i);
+  });
+  $('#instruction').innerHTML = '<b>' + instructions[i][0] + '</b>' + instructions[i][1];
+  if (!scroll) return;
+  if (i === 1) {
+    if (!recognized) recognize();
+    $('#weights-details').open = true;
+  }
+  const target = [$('#drawing'), $('#inside-card'), $('#train-card')][i];
+  const jump = [$('#drawing [tabindex="0"]'), $('#neurons [tabindex="0"]'), $('#truth')][i];
+  jump.focus({preventScroll:true});
+  target.scrollIntoView({behavior:labScroll(), block:i === 0 ? 'center' : 'start'});
+}
+$$('[data-step]').forEach(b => b.onclick = () => setStep(+b.dataset.step));
+paintInput();
+window.labDebug = {get net(){return net;}, get input(){return x;}};
+
+function createNetwork() {
+  if (busy) return;
+  hiddenSize = +$('#hidden-size').value;
+  net = new Network(42, hiddenSize);
+  neuron = 0;
+  pixel = 2;
+  baseline = score(net);
+  buildNeurons();
+  describeModel();
+  $('#hidden-count').textContent = hiddenSize + (hiddenSize === 24 ? ' нейрона' : ' нейронов');
+  $('#network-count').textContent = 'В модели ' + (74*hiddenSize) + (hiddenSize === 8 ? ' веса и ' : ' весов и ') +
+    (hiddenSize + 10) +
+    (hiddenSize === 24 ? ' смещения.' : ' смещений.');
+  $('#architecture-note').textContent = 'Текущая архитектура 64 → ' + hiddenSize + ' → 10, tanh и softmax.';
+  $('#model-state').textContent = 'Сеть создана со случайными весами. Пока она не училась. Даже верный ответ на одну цифру может быть случайным.';
+  $('#create-network').textContent = 'Создать заново без обучения';
+  $('#hidden-size').dataset.applied = hiddenSize;
+  changed(false);
+  measure(baseline, baseline);
+  $('#metric-before').textContent = 'Без обучения';
+  $('#metric-after').textContent = 'Сейчас';
+  setStep(0, false);
+  $('#instruction').innerHTML = '<b>Проверь сеть до обучения</b>Нажми «Распознать». Пока веса случайные. Затем раскрой один расчёт и переходи к обучению.';
+  $('#journey-note').textContent = 'Сравниваем результаты на одних и тех же 60 контрольных рисунках.';
+  startAssembly();
+}
+$('#create-network').onclick = createNetwork;
+$('#hidden-size').onchange = describeModel;

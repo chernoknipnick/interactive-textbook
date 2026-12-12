@@ -44,6 +44,18 @@ def build(website):
                     "--minify", "--legal-comments=linked", "--outfile=" + str(root / "format.mjs")],
                    cwd=LAB, check=True)
 
+    # The standalone, anonymous trainer never imports a session or an event journal.
+    # The authenticated submission screen shares its checked runtime, editor and exercise bank.
+    work = root / "work"
+    work.mkdir()
+    for item in sorted((LAB / "work").iterdir()):
+        if item.suffix in {".js", ".css", ".html", ".mjs"} and item.is_file() and not item.is_symlink():
+            shutil.copyfile(item, work / item.name)
+    if not (work / "index.html").is_file():
+        raise ValueError("Missing authenticated practice entry")
+    (website / "account/java-task-titles.json").write_text(
+        json.dumps({step["id"]: step["title"] for step in STEPS}, ensure_ascii=False) + "\n",
+        encoding="utf-8", newline="\n")
     placements = [
         ("index.html", 3, '<a class="solid-button" href="java-lab/">Открыть Java-практикум</a>'),
         ("java/work-lab01.html", 1, '<a target="_top" href="../java-lab/?task=lr1-int">Выполнить ЛР1 в браузере</a>'),

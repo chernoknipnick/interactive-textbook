@@ -10,7 +10,11 @@
 <body class="account-page">
   <header><a class="brand" href="../">▤ Учебник</a><a href="../">← К материалам</a></header>
   <main>
-    <div class="page-heading"><h1>Личный кабинет</h1><p id="intro">Войди, чтобы открыть профиль и свои учебные группы.</p></div>
+    <div class="page-heading">
+      <a id="exam-back" href="#profile" hidden>← В кабинет</a>
+      <h1 id="account-title" tabindex="-1">Личный кабинет</h1>
+      <p id="intro">Войди, чтобы открыть профиль и свои учебные группы.</p>
+    </div>
     <p id="notice" role="status" aria-live="polite" hidden></p>
     <div id="loading" class="account-loading">
       <span class="account-spinner" aria-hidden="true"></span>
@@ -38,7 +42,51 @@
       <form id="recovery-form"><label>Новый пароль<input name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="128"></label><button class="primary" type="submit">Сохранить пароль</button></form>
     </section>
     <div id="dashboard" hidden>
+      <div id="account-home">
       <div class="dashboard-top"><span id="role" class="badge"></span><div class="dashboard-actions"><button id="account-refresh" type="button">Обновить кабинет</button><button id="logout" type="button">Выйти</button></div></div>
+      <section class="card" id="weekly-notice" aria-labelledby="weekly-notice-title" hidden>
+        <div><h2 id="weekly-notice-title">Пора повторить ЛР2</h2><p>С первого ответа прошла неделя. Реши новую задачу на границы диапазона.</p></div>
+        <a class="exam-link">Перейти к задаче <span aria-hidden="true">→</span></a>
+      </section>
+      <p class="muted" id="java-practice-status" role="status" hidden></p>
+      <section class="card" id="java-practice" aria-labelledby="java-practice-title" hidden>
+        <h2 id="java-practice-title">Лабораторные работы по Java</h2>
+        <p>Пиши и проверяй код в браузере. После сдачи преподаватель увидит решение и историю правок.</p>
+        <div class="subjects">
+          <a data-task="lr1-int"><b>ЛР1</b><span>Типы и операции →</span></a>
+          <a data-task="lr2-range"><b>ЛР2</b><span>Условия и циклы →</span></a>
+        </div>
+      </section>
+      <div class="exam-entry card">
+        <div><h2>Программирование на Java</h2><p>Расписание, допуск и правила экзамена</p></div>
+        <a id="exam-link" href="#java-exam" class="exam-link">Экзамен <span aria-hidden="true">→</span></a>
+      </div>
+      <section class="card java-journal" id="java-journal" hidden aria-labelledby="journal-title">
+        <div class="group-head"><h2 id="journal-title">Работы по Java</h2><button type="button" id="journal-refresh" hidden disabled>Обновить работы</button></div>
+        <div id="journal-navigation"></div>
+        <div id="journal-work" hidden>
+          <p id="journal-status" class="muted" role="status"></p>
+          <ul id="journal-attempts" aria-label="Сданные задания"></ul>
+          <button id="journal-more" type="button" hidden>Показать ещё</button>
+          <div id="journal-review" hidden>
+            <h3 id="journal-task"></h3>
+            <p id="journal-received" class="muted"></p>
+            <div class="journal-time"><label for="journal-seek">История решения</label><output id="journal-clock" for="journal-seek"></output></div>
+            <input type="range" id="journal-seek" min="0" max="1" value="0" step="1">
+            <div class="journal-controls">
+              <button type="button" id="journal-play" class="primary">Воспроизвести</button>
+              <button type="button" id="journal-prev">← Событие</button>
+              <button type="button" id="journal-next">Событие →</button>
+              <label>Скорость<select id="journal-speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="10">10×</option></select></label>
+            </div>
+            <p id="journal-event"></p>
+            <h4>Main.java</h4>
+            <pre id="journal-code" tabindex="0" aria-label="Код в выбранный момент"></pre>
+            <h4>Консоль</h4>
+            <pre id="journal-console" tabindex="0" aria-label="Консоль в выбранный момент"></pre>
+          </div>
+        </div>
+      </section>
       <section class="card admin-statistics" id="admin-section" hidden aria-labelledby="admin-title">
         <div class="group-head"><h2 id="admin-title">Статистика учебника</h2><button type="button" id="admin-refresh">Обновить статистику</button></div>
         <p class="muted">Все аккаунты учебника, включая преподавателей. Даты — по московскому времени.</p>
@@ -79,7 +127,44 @@
       </details>
       <section class="card">
         <h2>Учебные материалы</h2>
-        <div class="subjects"><a href="../#java"><b>Java</b><span>Лекции и практические →</span></a><a href="../it/"><b>ОП.03</b><span>Информационные технологии →</span></a><a href="../#home"><b>SQL</b><span>Базы данных и песочница →</span></a></div>
+        <div class="subjects"><a href="../#java"><b>Java</b><span>Лекции и практические →</span></a><a href="../it/"><b>ОП.03</b><span>Информационные технологии →</span></a><a href="../#home"><b>SQL</b><span>Базы данных и песочница →</span></a><a href="../neural-network/"><b>Нейросети</b><span>Тренажёр и словарь →</span></a></div>
+      </section>
+      </div>
+      <section id="exam-page" hidden aria-labelledby="account-title">
+        <div class="exam-grid">
+          <section class="card exam-access" aria-labelledby="exam-state">
+            <p class="badge" id="exam-name"></p>
+            <h2 id="exam-state" role="status"></h2>
+            <dl class="exam-details">
+              <div><dt>Расписание</dt><dd id="exam-schedule"></dd></div>
+              <div><dt>Допуск</dt><dd id="exam-admission"></dd></div>
+              <div hidden><dt>Группа</dt><dd id="exam-group"></dd></div>
+              <div hidden><dt>Логин на экзамене</dt><dd id="exam-login"></dd></div>
+            </dl>
+            <p id="exam-guidance"></p>
+            <button type="button" class="primary" id="exam-enter" hidden>Открыть экзамен ↗</button>
+            <a class="exam-link" id="exam-admin" href="../java-exam/teacher/" hidden>Пульт преподавателя →</a>
+            <button type="button" id="exam-check" hidden>Проверить допуск</button>
+            <p id="exam-message" role="status" hidden></p>
+          </section>
+          <section class="card exam-rules" aria-labelledby="exam-rules-title">
+            <h2 id="exam-rules-title">Как проходит экзамен</h2>
+            <p>Преподаватель открывает экзамен для группы. Твои <b>90 минут</b> начинаются, когда ты нажмёшь «Получить случайный билет».</p>
+            <p>Заменить билет можно <b>дважды</b>. Каждая замена отнимает 5 минут. Вернуться к прежнему билету нельзя.</p>
+            <h3>Три задания на 10 баллов</h3>
+            <dl class="exam-points">
+              <div><dt>Объяснить понятие</dt><dd>2 балла</dd></div>
+              <div><dt>Разобрать вывод программы</dt><dd>3 балла</dd></div>
+              <div><dt>Написать и запустить код</dt><dd>5 баллов</dd></div>
+            </dl>
+            <p>Для положительной оценки нужно от 5 баллов в сумме, в том числе не меньше 2 за код.</p>
+            <p>Проверь, что ответы сохранились, и нажми «Сдать билет». Когда время истечёт, система сдаст последний сохранённый вариант.</p>
+            <h3>Самостоятельная работа</h3>
+            <p>Пользуйся встроенной консолью Java. Во время экзамена не открывай учебник, поиск, чаты и нейросети. Если возник сбой, подними руку и оставь страницу открытой.</p>
+            <p>При скрытии страницы появится предупреждение. Преподаватель видит количество и длительность скрытий. Причину он уточнит лично.</p>
+            <a id="exam-repeat" href="../#java">Повторить темы Java до экзамена →</a>
+          </section>
+        </div>
       </section>
     </div>
   </main>
@@ -92,6 +177,7 @@
   <script src="supabase.js"></script>
   <script src="config.js"></script>
   <script src="admin.js"></script>
+  <script src="exam.js"></script>
   <script src="account.js"></script>
 </body>
 </html>

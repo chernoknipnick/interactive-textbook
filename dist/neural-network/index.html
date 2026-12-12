@@ -7,28 +7,39 @@
   <link rel="stylesheet" href="neural-network.css">
 </head>
 <body data-course="neural">
-  <main class="neural-module">
-    <h1>Нейросети</h1>
-    <p class="neural-lead">Разберись, как модель учится на примерах и почему иногда ошибается.</p>
-    <section class="neural-experiment" aria-labelledby="experiment-title">
-      <div>
-        <p class="neural-meta">Практикум · 20 минут</p>
-        <h2 id="experiment-title">Распознавание цифр</h2>
-        <p>Нарисуй цифру, обучи модель и сравни, сколько из 60 контрольных рисунков она узнаёт до и после обучения.</p>
+<a class="nn-skip" href="#main">К содержанию</a>
+<main id="main" class="neural-module">
+  <h1>Нейросети</h1>
+  <p class="neural-lead">Узнай, как модель учится на примерах и почему знакомая цифра может поставить её в тупик.</p>
+  <section class="neural-experiment" aria-labelledby="experiment-title">
+    <div>
+      <p class="nn-kicker">Практикум · 20 минут</p>
+      <h2 id="experiment-title">Распознавание цифр</h2>
+      <p>Сдвинь тройку на одну клетку. Изменится ли ответ сети? Обучи её на двух наборах рисунков и сравни результаты на 60 контрольных примерах.</p>
+      <div class="nn-actions">
         <a class="neural-open" href="lab/">Открыть тренажёр <span aria-hidden="true">→</span></a>
+        <a class="nn-link" href="lab/#presentation">Режим выступления</a>
       </div>
-      <figure>
-        <img src="digit-3.png" width="144" height="144" alt="Цифра три из закрашенных клеток">
-        <figcaption>Вход модели · 8 × 8</figcaption>
-      </figure>
-    </section>
-    <section class="neural-resources" aria-labelledby="resources-title">
-      <h2 id="resources-title">Материалы</h2>
-      <div class="neural-links">
-        <a href="reference.html#terms"><strong>Словарь <span aria-hidden="true">→</span></strong><span>Пиксель, вес, слой и другие термины из тренажёра.</span></a>
-        <a href="reference.html#questions"><strong>Вопросы и ответы <span aria-hidden="true">→</span></strong><span>Почему модель ошибается и как оценить результат обучения.</span></a>
+    </div>
+    <figure aria-label="Пример сдвига цифры три вправо">
+      <div class="nn-digits">
+        <svg class="nn-def" width="0" height="0" aria-hidden="true"><defs><pattern id="nn-cell" x="5" y="5" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="9" height="9" rx="1" class="nn-off"/></pattern><rect id="nn-board" x="5" y="5" width="80" height="80" fill="url(#nn-cell)"/></defs></svg>
+        <svg viewBox="0 0 89 89" aria-hidden="true"><use href="#nn-board"/><g fill="currentColor"><rect x="15" y="5" width="9" height="9" rx="1"/><rect x="25" y="5" width="9" height="9" rx="1"/><rect x="35" y="5" width="9" height="9" rx="1"/><rect x="45" y="5" width="9" height="9" rx="1"/><rect x="55" y="15" width="9" height="9" rx="1"/><rect x="55" y="25" width="9" height="9" rx="1"/><rect x="25" y="35" width="9" height="9" rx="1"/><rect x="35" y="35" width="9" height="9" rx="1"/><rect x="45" y="35" width="9" height="9" rx="1"/><rect x="55" y="45" width="9" height="9" rx="1"/><rect x="55" y="55" width="9" height="9" rx="1"/><rect x="15" y="65" width="9" height="9" rx="1"/><rect x="25" y="65" width="9" height="9" rx="1"/><rect x="35" y="65" width="9" height="9" rx="1"/><rect x="45" y="65" width="9" height="9" rx="1"/></g></svg>
+        <span aria-hidden="true">→</span>
+        <svg viewBox="0 0 89 89" aria-hidden="true"><use href="#nn-board"/><g fill="currentColor"><rect x="25" y="5" width="9" height="9" rx="1"/><rect x="35" y="5" width="9" height="9" rx="1"/><rect x="45" y="5" width="9" height="9" rx="1"/><rect x="55" y="5" width="9" height="9" rx="1"/><rect x="65" y="15" width="9" height="9" rx="1"/><rect x="65" y="25" width="9" height="9" rx="1"/><rect x="35" y="35" width="9" height="9" rx="1"/><rect x="45" y="35" width="9" height="9" rx="1"/><rect x="55" y="35" width="9" height="9" rx="1"/><rect x="65" y="45" width="9" height="9" rx="1"/><rect x="65" y="55" width="9" height="9" rx="1"/><rect x="25" y="65" width="9" height="9" rx="1"/><rect x="35" y="65" width="9" height="9" rx="1"/><rect x="45" y="65" width="9" height="9" rx="1"/><rect x="55" y="65" width="9" height="9" rx="1"/></g></svg>
       </div>
-    </section>
-  </main>
+      <figcaption>Одна цифра, два разных входа</figcaption>
+    </figure>
+  </section>
+  <section class="neural-resources" aria-labelledby="resources-title">
+    <h2 id="resources-title">Материалы к практикуму</h2>
+    <div class="neural-links">
+      <a href="reference.html#terms"><strong>Словарь <span aria-hidden="true">→</span></strong><span>Как пиксели превращаются в числа и зачем нейрону веса.</span></a>
+      <a href="reference.html#questions"><strong>Вопросы и ответы <span aria-hidden="true">→</span></strong><span>Почему сеть ошибается и как понять, что обучение помогло.</span></a>
+      <a href="lab/#report"><strong>Лист наблюдений <span aria-hidden="true">→</span></strong><span>Запиши результаты двух опытов, сформулируй вывод и сохрани PDF.</span></a>
+    </div>
+    <a href="worksheet.docx" download="Лист-наблюдений.docx" class="nn-link nn-handout">Скачать бланк для занятия · Word, 1 страница</a>
+  </section>
+</main>
 </body>
 </html>

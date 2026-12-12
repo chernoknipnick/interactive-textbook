@@ -34,6 +34,10 @@ class BuildTests(unittest.TestCase):
             for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
                 self.assertFalse(host in source, f"External font reference in {page}: {host}")
             self.assertEqual(1,source.count("<!-- textbook-icons -->"),str(page))
+            if (ROOT / "build" / "java-exam") in page.parents:
+                # The shared feedback dialog has no exam controls.
+                self.assertNotIn("site-shell.js",source,str(page))
+                self.assertIn("java-lab/runner.js",source,str(page))
             self.assertIn(f"light.css?v={ASSET_VERSION}",source)
             self.assertIn(f"dark.css?v={ASSET_VERSION}",source)
             # Apply the saved preference before paint on every entry point,

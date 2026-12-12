@@ -1,0 +1,34 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Экзамен по Java · Ученик</title><link rel="stylesheet" href="exam.css"></head><body>
+<main><header><p class="eyebrow">Java · Экзамен</p><h1>Экзамен по Java</h1></header>
+
+<div class="bar" id="session" hidden><strong id="user"></strong><span id="studentGroup"></span><button class="secondary" id="logout">Выйти</button></div>
+<section id="intro" hidden><div role="status" aria-atomic="true"><h2 id="gateTitle">Ожидаем старта экзамена</h2>
+<p id="gateNote">Когда преподаватель откроет экзамен, здесь можно будет получить билет. Страница обновится сама.</p></div>
+<p id="mySchedule" hidden></p>
+<h3>Правила экзамена</h3>
+<ul>
+  <li>Работайте самостоятельно, только на странице экзамена. Код можно запустить прямо в билете. Не открывайте учебные материалы, поиск, чаты и нейросети.</li>
+  <li>Если пропала связь или возник сбой, сообщите преподавателю. Не закрывайте страницу.</li>
+  <li>Скрытия вкладки фиксируются. Преподаватель видит их количество и длительность. Автоматического штрафа нет.</li>
+</ul>
+<p><b>90 минут · 1 попытка · 2 замены</b></p><p>Время идёт с получения билета, даже если закрыть страницу. Каждая замена стоит 5 минут. Преподаватель может продлить время или завершить экзамен для всей группы. В конце экзамена или по таймеру сдаётся последний сохранённый на сервере вариант, даже неполный.</p>
+<details><summary>Какие данные сохраняются и как ставят оценку</summary>
+<p>Черновик хранится в браузере и на сервере. После сдачи преподаватель увидит ответы, в том числе по заменённым билетам, время работы, видимость и периоды без наблюдений. Содержимое других вкладок, экран, буфер обмена и отдельные нажатия клавиш не записываются.</p>
+<p>Предварительно оцениваются теория (2), разбор (3) и код (5). Для положительной оценки нужно от 5 баллов, включая минимум 2 за код. Итог определяет преподаватель.</p></details>
+<label class="consent"><input type="checkbox" id="ack"> Я ознакомился с правилами и тем, какие сведения сохраняет учебник.</label>
+<button id="start" disabled>Получить случайный билет</button></section>
+<section id="done" hidden><h2>Билет сдан</h2><p id="receipt"></p></section>
+<section id="unsent" hidden><h2>Несданные правки</h2><p>Эти ответы отличаются от принятой версии. При необходимости скопируйте их и сообщите преподавателю.</p><pre id="unsentText"></pre></section>
+<div id="work" hidden><div class="bar clock"><div><strong id="timer"></strong><div id="bonus" role="status" hidden></div></div><button id="swap" class="secondary"></button><strong id="syncNotice" role="status" hidden></strong>
+<div id="visibilityNote" hidden><div id="visibilityMessage" role="status"></div><button id="dismissNotice" type="button" class="secondary">Понятно</button></div>
+</div><p id="name" class="subtitle"></p><div id="questions"></div>
+<section><h2>Консоль Java</h2><label>Ввод для программы<input id="stdin" maxlength="1000" placeholder="Например, 3 5 10"></label>
+<div class="bar"><button id="run">▶ Запустить код</button><button id="template" class="secondary">Вставить каркас Main.java</button></div>
+<pre id="output" role="status">Ctrl + Enter запускает Main.java без сдачи билета.</pre></section>
+<div class="bar"><button id="submit">Сдать билет</button><button id="save" class="secondary">Сохранить черновик</button></div>
+<div id="conflict" hidden><p>Черновик в браузере отличается от последней версии на сервере. Сверьте свои записи и выберите, какую версию продолжить.</p><button id="keep" class="secondary">Продолжить свой черновик</button> <button id="restore" class="secondary">Загрузить ответы с сервера</button></div></div>
+<p id="status" role="status"></p><button id="reload" hidden>Повторить загрузку</button>
+<p id="entry" role="status">Проверяем доступ…</p></main>
+<script src="../account/supabase.js"></script><script src="../account/config.js"></script>
+<script src="../java-lab/runner.js"></script><script src="session.js" data-role="student"></script>
+</body></html>

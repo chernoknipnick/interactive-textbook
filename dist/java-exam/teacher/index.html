@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Пульт экзамена · Java</title>
+<link rel="stylesheet" href="exam.css">
+
+</head>
+<body class="teacher">
+<main>
+<header class="teacher-header">
+  <div class="brand">
+    <svg aria-hidden="true" width="38" height="38" viewBox="0 0 40 40" fill="none">
+      <rect width="40" height="40" rx="11" fill="currentColor"/>
+      <path d="M14 13l-7 7 7 7m12-14 7 7-7 7m-4-18-4 22" stroke="var(--on)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div>Java<small>Пульт преподавателя</small></div>
+  </div>
+  <nav id="controls" hidden aria-label="Экзамен">
+    <button id="deskTab" aria-pressed="true" aria-controls="desk">Группа <span id="navAlerts" hidden></span></button>
+    <button id="journalTab" aria-pressed="false" aria-controls="journal">Сданные работы</button>
+    <button id="exit">Выйти</button>
+  </nav>
+</header><p id="queueStatus" role="status"></p>
+
+<div id="desk" hidden>
+  <div class="room">
+    <div>
+      <h1>Экзамен по Java</h1>
+      <p id="phase" role="status">Получаем состояние экзамена…</p>
+    </div>
+    <label id="launchGroup" hidden>Учебная группа</label>
+    <button id="launch" disabled>
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path fill="currentColor" d="M4 2v14l12-7z"/></svg>
+      Начать экзамен
+    </button>
+    <button id="finish" class="danger" hidden>Завершить для группы</button>
+  </div>
+  <p class="rules" id="startRules">Задайте расписание, подтвердите допуск и выберите группу. У каждого 90 минут с получения билета и две замены по −5 минут.</p>
+  <details id="scheduleBox">
+    <summary>Расписание групп <span id="scheduleCount"></span></summary>
+    <p>До пяти групп. Время московское. Для каждой группы задайте интервал выдачи. В начале занятия выберите группу и вручную начните экзамен. После конца выдачи студенты с билетами продолжают работу.</p>
+    <form id="scheduleForm">
+      <label>Группа<input id="scheduleGroup" list="knownGroups" placeholder="Например, КСП 242" required maxlength="40" autocomplete="off"></label>
+      <label>Начало выдачи · МСК<input id="scheduleStart" type="datetime-local" required></label>
+      <label>Конец выдачи · МСК<input id="scheduleEnd" type="datetime-local" required></label>
+      <button id="scheduleSave">Сохранить расписание</button>
+    </form>
+    <div id="scheduleError" role="alert"></div>
+    <div id="scheduleList"></div>
+    <p>После сохранения первого интервала билеты выдаются только по расписанию и после подтверждения допуска. Сначала создайте расписание.</p>
+  </details>
+  <div class="tools">
+  <div class="counts" role="group" aria-label="Фильтр по состоянию">
+    <button data-filter="all" aria-pressed="true">В группе<b>0</b></button>
+    <button data-filter="waiting" aria-pressed="false">Без билета<b>0</b></button>
+    <button data-filter="working" aria-pressed="false">Выполняют<b>0</b></button>
+    <button data-filter="done" aria-pressed="false">Сдали<b>0</b></button>
+    <button data-filter="attention" aria-pressed="false">Внимание<b>0</b></button>
+  </div>
+    <div class="desk-bar">
+      <div class="switch" role="group" aria-label="Вид группы">
+        <button id="gridMode" aria-pressed="false">Обзор</button>
+        <button id="listMode" aria-pressed="true">Таблица</button>
+      </div>
+      <select aria-label="Учебная группа" id="groupFilter"><option value="*">Все группы</option></select>
+      <input type="search" aria-label="Имя или логин" id="find" placeholder="Имя или логин">
+      <select aria-label="Сортировка" id="sort">
+        <option value="login">По логину</option>
+        <option value="urgent">Сначала сигналы</option>
+        <option value="time">Меньше времени</option>
+        <option value="ticket">По билету</option>
+      </select>
+      <span id="sync">Подключение…</span>
+    </div>
+    <div id="deskError" role="alert"></div>
+    <div id="feedback" role="status"></div>
+  </div>
+  <div id="cards" role="group" aria-label="Обзор группы" hidden></div>
+  <section class="list" id="tableView" aria-label="Список группы">
+    <table aria-label="Состояние участников">
+      <thead><tr><th>Студент</th><th>Статус</th><th>Билет</th><th>Замены</th><th>Осталось</th><th>Ответы</th><th>Сигналы</th><th>Сдача</th><th>Действие</th></tr></thead>
+      <tbody id="roster"></tbody>
+    </table>
+  </section>
+  <p id="empty" hidden></p>
+  <details class="guide"><summary>Как читать сигналы и добавить время</summary>
+    <p>Нажмите на название группы рядом с логином, чтобы исправить её или подтвердить допуск. Без расписания запуск и завершение действуют на все группы, по расписанию — только на выбранную. Нажмите на карточку активного студента или «+ Время» в таблице. Для сданной работы откроются ответы.</p>
+    <p>Сигналы появляются, когда нет сообщений со страницы 20 секунд, вкладка скрыта, замечено не менее трёх скрытий или за пять минут до конца остались пустые поля. Возможны сбой сети, свёрнутое окно или блокировка устройства. Эти наблюдения не доказывают списывание и не меняют баллы.</p>
+    <p>После сдачи проверьте неполные ответы и спорные результаты автоматической проверки. Сохраните оценку в журнале, чтобы снять сигнал по работе. «Ответы» показывает число заполненных полей из трёх.</p>
+  </details>
+</div>
+<dialog id="groupDialog" aria-labelledby="groupTitle">
+  <form id="groupForm">
+    <h2 id="groupTitle">Изменить группу</h2>
+    <p id="groupStudent"></p>
+    <label for="groupName">Учебная группа</label>
+    <input id="groupName" maxlength="40" list="knownGroups" placeholder="Например, КСП 242" autocomplete="off">
+    <datalist id="knownGroups"></datalist>
+    <p id="groupNote">Выберите существующую группу или введите новую. Чтобы убрать привязку, оставьте поле пустым. Время, ответы и оценка сохранятся.</p>
+    <p role="alert" id="groupError"></p>
+    <div class="actions"><button type="button" class="secondary" data-cancel>Отмена</button><button id="groupSave">Сохранить группу</button></div>
+  </form>
+</dialog>
+<dialog id="extendDialog" aria-labelledby="studentTitle">
+  <form id="extendForm">
+    <h2 id="studentTitle"></h2>
+    <p id="studentInfo"></p>
+    <div id="studentAlerts"></div>
+    <h3>Добавить время</h3>
+    <div class="bar" id="increments">
+      <button type="button" class="secondary" data-min="5">+5 мин</button>
+      <button type="button" class="secondary" data-min="10">+10 мин</button>
+      <button type="button" class="secondary" data-min="15">+15 мин</button>
+    </div>
+    <label for="minutes">Минуты от 1 до 90</label>
+    <input id="minutes" type="number" min="1" max="90" value="5" required>
+    <label for="reason">Причина для журнала · необязательно</label>
+    <input id="reason" type="text" maxlength="200" placeholder="Например, пропала связь">
+    <p id="newDeadline" role="status"></p>
+    <p role="alert" id="extendError"></p>
+    <div class="actions"><button type="button" class="secondary" data-cancel>Отмена</button><button id="extendNow">Добавить время</button></div>
+  </form>
+</dialog>
+<dialog id="finishDialog" aria-labelledby="finishTitle">
+  <form id="finishForm">
+    <h2 id="finishTitle">Завершить экзамен для всех групп?</h2>
+    <p id="finishInfo"></p>
+    <p id="finishNote">Сервер сдаст последние сохранённые ответы всех, кто ещё пишет. Несохранённые изменения могут не попасть в работу. Выдача билетов закроется.</p>
+    <p><strong>Возобновить этот экзамен или продлить время после завершения нельзя.</strong></p>
+    <p role="alert" id="finishError"></p>
+    <div class="actions"><button type="button" class="secondary" data-cancel autofocus>Отмена</button><button id="finishNow" class="danger">Завершить для группы</button></div>
+  </form>
+</dialog>
+<div id="journal" hidden>
+<h1>Сданные работы</h1>
+<div class="bar"><button id="export" class="secondary">Скачать ответы JSON</button></div>
+<p id="status" role="status"></p>
+<p>Выгрузка включает сданные ответы без логинов. Проверьте текст на личные данные перед передачей.</p>
+<div class="bar"><label for="attempts">Работа ученика</label><select id="attempts"></select><button class="secondary" id="refresh">Обновить</button></div>
+<article id="review" hidden><h2 id="heading"></h2><p id="when"></p><section><h2 id="score"></h2><p id="hint"></p><form id="grading">
+<div class="bar" id="marks"></div><label>Итоговая оценка<select id="mark"><option value="">По сумме баллов</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+<label>Комментарий преподавателя<textarea id="comment" maxlength="2000"></textarea></label>
+<button>Сохранить оценку</button><strong id="saved" role="status"></strong></form><button id="retry" hidden>Повторить проверку</button></section>
+<div id="extensions"></div><details id="history"></details><div id="answers"></div>
+<section><h2>Видимость страницы</h2><p>События относятся только к странице билета. Причина переключения неизвестна. Данные не участвуют в оценке.</p>
+<dl><dt>Замечено переходов в скрытое состояние</dt><dd id="leaves"></dd><dt>Страница видна</dt><dd id="visible"></dd><dt>Страница скрыта</dt><dd id="hidden-time"></dd><dt>Нет наблюдений</dt><dd id="unknown"></dd></dl>
+<p>Длительность считается по соседним сообщениям браузера. Интервал больше 12 секунд, время между загрузками и пропущенные сообщения относятся к строке «Нет наблюдений».</p></section></article></div><p id="entry" role="status">Проверяем доступ…</p></main>
+<script src="../../account/supabase.js"></script><script src="../../account/config.js"></script>
+<script src="../../java-lab/runner.js"></script><script src="session.js" data-role="teacher"></script>
+<script src="browser-grade.js"></script></body></html>

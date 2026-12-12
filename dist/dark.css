@@ -299,3 +299,8 @@ html[data-theme="dark"] body button#run-btn:hover{background:#0a5958;color:#fff}
 
 }
 @media print{html{color-scheme:light!important}}
+@media screen {
+  html[data-theme="dark"] body a:is(.skip,.skip-link,.nn-skip):focus {
+    background:var(--tb-action); color:var(--tb-action-ink);
+  }
+}

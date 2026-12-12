@@ -197,3 +197,8 @@ body.neural-lab .primary,body.neural-lab .route button.active,body.neural-lab .a
 body.neural-lab button:hover{background:#e4edf9;color:#192435}
 
 body.neural-lab .warning{background:#fff0db;color:#85440f;font-size:14px}
+body[data-course="it"] .hero > a[href="#practice"] {
+  display:inline-flex; align-items:center; min-height:44px;
+}
+body .practice-group-links {margin:0 0 16px;font-size:16px}
+body .practice-group-links a {display:inline-flex;align-items:center;min-height:40px;padding:0 4px;color:var(--tb-accent-ink);text-underline-offset:4px}

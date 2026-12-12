@@ -123,7 +123,7 @@
   function markSection() {
     const links = nav.querySelectorAll("a");
     const active = location.pathname.includes("/neural-network/") ? 3 : location.pathname.includes("/account/") ? 2
-      : location.hash.includes("practice") || location.hash.includes("java-work-") || location.pathname.includes("practice") ? 1 : 0;
+      : location.hash.includes("practice") || location.hash.includes("java-work-") || location.pathname.includes("practice") || location.pathname.includes("/java/work-") ? 1 : 0;
     links.forEach((link, index) => {
       if (index === active) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
@@ -157,11 +157,31 @@
         try{localStorage.setItem("textbook-last-material",JSON.stringify({href:"it/"+location.pathname.split("/").pop(),title,course:"Информационные технологии"}));}catch{}
       }
       const tabs=document.createElement("nav");tabs.className="course-tabs";tabs.setAttribute("aria-label","Материалы дисциплины");
-      for(const [label,path] of [["Лекции","it/#topic-01"],["Практика","it/#practice"]]){const a=document.createElement("a");a.textContent=label;a.href=new URL(path,base).href;if((location.pathname.includes("practice") || location.hash==="#practice") === (label==="Практика")) a.setAttribute("aria-current","page");tabs.append(a);}
+      for(const [label,path] of [["Лекции","it/#topic-01"],["Практика","it/#practice"]]) {
+        const a=document.createElement("a");
+        a.textContent=label;
+        a.href=new URL(path,base).href;
+        tabs.append(a);
+      }
+      function updateITSection(){
+        const inPractice=location.pathname.includes("practice") || /^#practice(?:-|$)/.test(location.hash);
+        [...tabs.children].forEach((a,i)=>{
+          if ((i===1) === inPractice) a.setAttribute("aria-current","page");
+          else a.removeAttribute("aria-current");
+        });
+      }
+      updateITSection();
+      window.addEventListener("hashchange",updateITSection);
       main.prepend(tabs);
     } else {
-      if (document.body.dataset.course === "neural" && location.pathname.endsWith("/reference.html")) {
+      if (document.body.dataset.course === "neural" && (location.pathname.endsWith("/reference.html") || location.pathname.includes("/neural-network/lab/"))) {
         addLink("Нейросети", "neural-network/");
+        const isLab=location.pathname.includes("/neural-network/lab/");
+        if(isLab)crumb.lastElementChild.classList.add("lab-back");
+        try {
+          const href = isLab ? "neural-network/lab/" : "neural-network/reference.html";
+          localStorage.setItem("textbook-last-material",JSON.stringify({href,title,course:"Нейросети"}));
+        } catch {}
         sep();
       }
       const current = document.createElement("span");
