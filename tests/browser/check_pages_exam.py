@@ -193,11 +193,13 @@ def main():
                 pass
             expect(absent).not_to_be_checked()
             expect(teacher.locator("#saveAdmission")).to_have_text("Допустить 2 из 3")
+            expect(teacher.locator("#phase")).to_contain_text("Сначала сохраните допуск")
             expect(teacher.locator("#launch")).to_be_disabled()
             with teacher.expect_response(lambda r:r.url.endswith("/admission") and r.ok):
                 teacher.click("#saveAdmission")
             expect(teacher.locator("#admissionBody")).to_be_hidden()
             expect(teacher.locator("#admissionSummary")).to_contain_text("Допущено 2 из 3")
+            expect(teacher.locator("#phase")).to_contain_text("Можно начать экзамен")
             teacher.click("#admissionToggle")
             expect(absent).not_to_be_checked()
             expect(teacher.locator("#saveAdmission")).to_be_disabled()

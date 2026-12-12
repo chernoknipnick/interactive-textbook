@@ -359,6 +359,7 @@ $("groupForm").onsubmit=e=>{
   manage("group",{...editingGroup,group,approve:false},$("groupDialog"),editingGroup.login+" · "+group+". Проверьте допуск в новой группе.");
 };
 function showAdmission(r){
+  if(busy)return;
   if(!slotFor(r.group)){editMembership(r);return;}
   $("groupFilter").value=r.group;
   $("groupFilter").onchange();
@@ -523,15 +524,17 @@ function admissionDraft(slot,members){
       old.allow : approved || (initial && !reviewed);
     rows.set(r.login,{login:r.login,profileName:r.profileName,approved,allow});
   }
+  const added=previous?waiting.filter(r=>!previous.has(r.login) && !r.approved).length:0;
   const draft={
     snapshot,startsAt:slot.startsAt,endsAt:slot.endsAt,rows,reviewed,
     issued:members.length-waiting.length,
     open:same?before.open:!reviewed,
     error:same?before.error:"",
-    notice:(changed && (before.touched || waiting.some(r=>!previous.has(r.login)))) || (before && !same)?"Список или время изменились. Сверьте галочки перед сохранением.":before?.notice||"",
+    notice:added && !initial?"Новые студенты без допуска · "+added+". Отметьте тех, кому можно выдать билет.":
+      (changed && before.touched) || (before && !same)?"Список или время изменились. Проверьте галочки.":before?.notice||"",
     touched:!!(same && before.touched)
   };
-  if(draft.notice && (changed || !same))draft.open=true;
+  if(draft.notice && (changed || !same) && slot.openedAt==null)draft.open=true;
   admissions.set(slot.group,draft);
   return draft;
 }
@@ -555,12 +558,14 @@ function tickAdmission(slot,members){
   const locked=busy||!connected;
   const label=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value;};
   label("admissionTitle","Допуск · "+slot.group);
-  const issued=draft.issued?"Уже получили билет · "+draft.issued:"";
-  const summary=total?(pending?"Выбрано ":"Допущено ")+count+" из "+total:issued?"":"В списке пока нет студентов";
-  label("admissionSummary",[summary,issued].filter(Boolean).join("  ·  "));
+  const issued=draft.issued?"С билетом · "+draft.issued:"";
+  const summary=total?(pending?"Выбрано ":"Допущено ")+count+" из "+total+(draft.issued?" без билета":""):issued?"":"В списке пока нет студентов";
+  label("admissionSummary",[summary,issued,!draft.open && draft.notice?"Проверьте список":""].filter(Boolean).join("  ·  "));
   $("admissionToggle").setAttribute("aria-expanded",String(draft.open));
   $("admissionBody").hidden=!draft.open;
-  $("admissionHelp").hidden=!total && !!draft.issued;
+  label("admissionHelp",!total && draft.issued?"Все студенты уже получили билеты. Их допуск изменить нельзя.":
+    !total?"Здесь появятся студенты, которые открыли раздел «Экзамен» в личном кабинете.":
+    "Снимите галочки у тех, кому нельзя выдавать билет. Если кого-то нет, попросите открыть «Экзамен» в личном кабинете.");
   $("admissionActions").hidden=$("admissionList").hidden=!total;
   const all=$("admissionAll");
   all.checked=total>0 && count===total;
@@ -629,19 +634,21 @@ $("saveAdmission").onclick=()=>{
 const commonRules=$("startRules").textContent;
 function renderPhase(){
   const slot=currentSession(),opened=slot?.openedAt!=null,closed=slot?.closedAt!=null;
-  const msg=closed?"Завершён · "+time(slot.closedAt):opened?"Экзамен открыт · "+time(slot.openedAt):"Ожидает запуска";
-  const phase=!scheduled()?msg:!slot?(snapshot.schedules.length?"Выберите группу из расписания":"Первый шаг · создайте экзамен"):slot.group+" · "+
-    (closed?"Завершён":serverTime()<slot.startsAt?"Выдача ещё не началась":
-    serverTime()>=slot.endsAt?(opened?"Выдача закрыта, работы продолжаются":"Выдача закрыта"):opened?"Экзамен открыт":"Можно начать экзамен");
-  if($("phase").textContent!==phase)$("phase").textContent=phase;
-  $("phase").classList.toggle("opened",opened&&!closed);
   const roster=slot?snapshot.students.filter(r=>examGroup(r)===slot.group):[];
   const pending=tickAdmission(slot,roster);
   const admitted=roster.filter(r=>r.approved || r.id!=null).length;
+  const msg=closed?"Завершён · "+time(slot.closedAt):opened?"Экзамен открыт · "+time(slot.openedAt):"Ожидает запуска";
+  const phase=!scheduled()?msg:!slot?(snapshot.schedules.length?"Выберите группу из расписания":"Первый шаг · создайте экзамен"):slot.group+" · "+
+    (closed?"Завершён":serverTime()>=slot.endsAt?(opened?"Выдача закрыта, работы продолжаются":"Выдача закрыта"):
+    !connected?"Нет связи с пультом":opened?"Экзамен открыт":
+    !roster.length?"Ожидаем студентов":pending?"Сначала сохраните допуск":!admitted?"Нет допущенных студентов":
+    serverTime()<slot.startsAt?"Выдача ещё не началась":"Можно начать экзамен");
+  if($("phase").textContent!==phase)$("phase").textContent=phase;
+  $("phase").classList.toggle("opened",opened&&!closed);
   const rules=!slot?commonRules:"Выдача · "+slotWindow(slot)+" МСК. "+
     (serverTime()>=slot.endsAt?"Новые билеты не выдаются.":
     !roster.length?"Чтобы появиться в списке, студенту нужно открыть «Экзамен» в кабинете.":
-    pending?"Сохраните допуск для выбранной группы.":
+    pending?(opened?"Изменения допуска ещё не сохранены.":""):
     !admitted?"Никто не допущен. Откройте список допуска и отметьте студентов.":
     opened?"На решение даётся 90 минут с момента получения билета.":
     "Допущено "+admitted+" из "+roster.length+". В назначенное время нажмите «Начать экзамен».");
@@ -839,7 +846,12 @@ async function manage(action,body,dialog,message){
     if(dialog)dialog.close();
     if(action==="schedule")$("scheduleForm").reset();
     if(admission || action==="unschedule")admissions.delete(body.group);
-    if(data.students)display(data);
+    if(data.students){
+      // Writes have the same roster as /desk but may omit display names.
+      const names=new Map(snapshot.students.map(r=>[r.login,r.profileName]));
+      for(const row of data.students)if(!row.profileName)row.profileName=names.get(row.login)||"";
+      display(data);
+    }
     else display({...snapshot,now:serverTime(),openedAt:data.openedAt});
     if(action==="schedule"){
       $("groupFilter").value=body.group;
