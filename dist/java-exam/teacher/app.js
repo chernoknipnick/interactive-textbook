@@ -184,28 +184,76 @@ const inputTime=t=>new Date(t+10800000).toISOString().slice(0,16);
 const moscow=t=>new Date(t).toLocaleString("ru-RU",{timeZone:"Europe/Moscow",dateStyle:"short",timeStyle:"short"});
 const slotWindow=s=>moscow(s.startsAt)+" — "+moscow(s.endsAt);
 const issueWindowMs=90*60*1000;
-const scheduleGroup=()=>$("scheduleGroup").value.trim().replace(/\s+/g," ");
+const presetGroups=["КСП 242","КСП 243","КСП 245","КСП 246","КСП 247"];
+const selectedGroup=()=>$("groupOptions").querySelector("input:checked");
+const scheduleGroup=()=>selectedGroup()?.value || $("scheduleGroup").value.trim().replace(/\s+/g," ");
+function showGroupOptions(groups){
+  const previous=selectedGroup()?.value;
+  const names=[...new Set([...presetGroups,...groups.filter(Boolean)])];
+  const missing=previous && !names.includes(previous);
+  if(missing)$("scheduleGroup").value=previous;
+  const focused=$("groupOptions").contains(document.activeElement);
+  $("groupOptions").replaceChildren(...[...names,""].map(name=>{
+    const label=node("label","");
+    const input=document.createElement("input");
+    input.type="radio";
+    input.name="examGroup";
+    input.value=name;
+    input.required=true;
+    input.checked=name===(missing?"":previous);
+    if(name.length>11)label.className="long-group";
+    const title=/^PILOT-/i.test(name)?"Тест · "+name:name||"Другая";
+    label.append(input,node("span",title));
+    return label;
+  }));
+  if(previous!==undefined)previewSchedule();
+  if(focused)(selectedGroup()||$("groupOptions").querySelector("input")).focus({preventScroll:true});
+}
+function chooseScheduleGroup(group){
+  const options=Array.from($("groupOptions").querySelectorAll("input"));
+  const option=options.find(r=>r.value===group)||options.find(r=>!r.value);
+  option.checked=true;
+  if(!option.value)$("scheduleGroup").value=group;
+  const slot=slotFor(group);
+  if(slot)$("scheduleStart").value=inputTime(slot.startsAt);
+  previewSchedule();
+}
+$("groupOptions").onchange=event=>{
+  if(event.target.value)chooseScheduleGroup(event.target.value);
+  else previewSchedule();
+};
 function scheduleTimes(){
   const startsAt=Date.parse($("scheduleStart").value+"+03:00");
   return {startsAt,endsAt:startsAt+issueWindowMs};
 }
+function syncScheduleControls(refreshMessage=true){
+  const slot=snapshot && slotFor(scheduleGroup());
+  const full=!slot && snapshot?.schedules?.length>=5;
+  $("scheduleSave").disabled=busy||!connected||$("scheduleBox").hidden||slot?.openedAt!=null||full;
+  if(!refreshMessage)return;
+  $("scheduleSave").textContent=slot?"Сохранить время":"Создать экзамен";
+  $("scheduleError").textContent=slot?.openedAt!=null?"Для этой группы экзамен уже начат или завершён. Выберите другую группу.":
+    full?"В расписании уже пять групп. Выберите существующую группу для изменения.":"";
+}
 function previewSchedule(){
+  const custom=selectedGroup()?.value==="";
+  $("customGroup").hidden=$("scheduleGroup").disabled=!custom;
+  $("scheduleGroup").required=custom;
   const {startsAt,endsAt}=scheduleTimes();
   const valid=Number.isFinite(startsAt) && endsAt<253402300800000;
   const nextDay=valid && inputTime(startsAt).slice(0,10)!==inputTime(endsAt).slice(0,10);
   $("scheduleEnd").textContent=valid ? inputTime(endsAt).slice(11,16)+(nextDay?" (+1 день)":"") : "+90 мин";
-  const slot=snapshot && slotFor(scheduleGroup());
-  $("scheduleSave").textContent=slot?"Сохранить время":"Создать экзамен";
-  $("scheduleSave").disabled=busy||!connected||slot?.openedAt!=null;
-  $("scheduleError").textContent=slot?.openedAt!=null?"Для этой группы экзамен уже начат или завершён. Выберите другую группу.":"";
+  syncScheduleControls();
 }
 $("scheduleStart").oninput=$("scheduleGroup").oninput=previewSchedule;
-let scheduleKey="";
+let scheduleKey="",slotKey="";
 function renderSchedules(){
   const slots=snapshot.schedules||[];
   $("scheduleBox").hidden=!slots.length && snapshot.openedAt!=null;
-  $("scheduleSave").disabled=busy||!connected||$("scheduleBox").hidden||slotFor(scheduleGroup())?.openedAt!=null;
-  $("scheduleGroup").disabled=$("scheduleStart").disabled=busy;
+  const next=JSON.stringify(slots.map(s=>[s.group,s.startsAt,s.endsAt,s.openedAt]));
+  syncScheduleControls(next!==slotKey);
+  slotKey=next;
+  $("scheduleGroups").disabled=$("scheduleStart").disabled=busy;
   const key=JSON.stringify([slots,slots.map(s=>serverTime()>=s.endsAt),busy,connected]);
   if(scheduleKey===key)return;
   scheduleKey=key;
@@ -230,9 +278,7 @@ function renderSchedules(){
       const edit=node("button","Изменить"),remove=node("button","Удалить");
       edit.className="secondary";remove.className="danger";
       edit.onclick=()=>{
-        $("scheduleGroup").value=s.group;
-        $("scheduleStart").value=inputTime(s.startsAt);
-        previewSchedule();
+        chooseScheduleGroup(s.group);
         $("scheduleStart").focus();
       };
       remove.onclick=()=>{
@@ -308,12 +354,17 @@ function editMembership(r){
   editingGroup={login:r.login,previous:r.group||""};
   $("groupError").textContent="";
   $("groupStudent").textContent=studentLabel(r)+" · "+(r.group||"Без группы");
-  $("groupName").value=editingGroup.previous;
+  const choices=snapshot.schedules.filter(s=>s.group!==editingGroup.previous && s.closedAt==null && serverTime()<s.endsAt);
+  $("groupName").replaceChildren(new Option(choices.length?"Выберите группу":"Нет доступных групп",""),
+    ...choices.map(s=>new Option(s.group,s.group)));
+  $("groupName").disabled=!choices.length;
   $("groupTitle").textContent="Изменить группу";
-  $("groupNote").textContent="Выберите группу из расписания. После перевода отдельно отметьте студента в списке допуска новой группы.";
+  $("groupNote").textContent=choices.length?"После перевода отдельно отметьте студента в списке допуска новой группы.":
+    "Сначала создайте экзамен для нужной группы в расписании.";
   $("groupSave").textContent="Перевести без допуска";
   $("groupDialog").showModal();
-  $("groupName").select();
+  $("groupSave").disabled=busy||!connected||!choices.length;
+  $("groupName").focus();
 }
 function groupControl(r){
   const label=examGroup(r)||"Без группы";
@@ -336,23 +387,22 @@ function syncGroups(){
   groupSignature=key;
   box.replaceChildren(new Option("Все группы","*"),...groups.map(g=>new Option(g||"Без группы",g)));
   box.value=groups.includes(current)?current:"*";
-  const suggestions=[...new Set([...groups.filter(Boolean),"КСП 242","КСП 243","КСП 245","КСП 246","КСП 247"])];
-  $("knownGroups").replaceChildren(...suggestions.map(g=>new Option(g,g)));
+  showGroupOptions(groups);
 }
 $("groupFilter").onchange=()=>{
   filter="all";$("find").value="";renderRoster();updateDialogs();
   const group=$("groupFilter").value;
   if(group && group!=="*" && !slotFor(group)){
     $("scheduleBox").open=true;
-    $("scheduleGroup").value=group;
-    previewSchedule();
+    chooseScheduleGroup(group);
   }
 };
 $("groupForm").onsubmit=e=>{
   e.preventDefault();
   const group=$("groupName").value.trim().replace(/\s+/g," ");
-  if(scheduled()&&!slotFor(group)){
-    $("groupError").textContent="Выберите группу из расписания.";
+  const target=slotFor(group);
+  if(!target || target.closedAt!=null || serverTime()>=target.endsAt){
+    $("groupError").textContent="Выберите группу с открытой или предстоящей выдачей билетов.";
     return;
   }
   if(group===editingGroup.previous){$("groupDialog").close();return;}
@@ -725,7 +775,7 @@ function updateDialogs(){
   $("finish").disabled=busy||!connected||!mayFinish;
   $("groupFilter").disabled=busy;
   if(!$("desk").hidden)renderPhase();
-  $("groupSave").disabled=busy||!connected;
+  $("groupSave").disabled=busy||!connected||$("groupName").disabled;
   if(!selectedAttempt)return;
   const r=snapshot.students.find(s=>s.id===selectedAttempt.id);
   selectedAttempt.current=!!r&&r.deadline===selectedAttempt.deadline&&r.finished==null;
@@ -771,7 +821,6 @@ function display(data){
     view(journal?"journal":"desk");
     if(!journal && (initialView==="create" || !snapshot.schedules?.length)){
       $("scheduleBox").open=true;
-      $("scheduleGroup").focus({preventScroll:true});
     }
   }
   $("sync").textContent="Обновлено в "+clockText(snapshot.now);

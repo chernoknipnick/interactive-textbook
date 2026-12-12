@@ -40,7 +40,13 @@
   <details id="scheduleBox">
     <summary>Создать экзамен · расписание групп <span id="scheduleCount"></span></summary>
     <form id="scheduleForm">
-      <label>Группа для экзамена<input id="scheduleGroup" list="knownGroups" placeholder="Например, КСП 242" required maxlength="40" autocomplete="off"></label>
+      <fieldset id="scheduleGroups">
+        <legend>Группа для экзамена</legend>
+        <div id="groupOptions"></div>
+        <label id="customGroup" hidden>Название другой группы
+          <input id="scheduleGroup" disabled placeholder="Введите название группы" maxlength="40" autocomplete="off">
+        </label>
+      </fieldset>
       <label>Начало · МСК<input id="scheduleStart" type="datetime-local" required max="9999-12-30T23:59"></label>
       <div class="schedule-time">Выдача до <output id="scheduleEnd" for="scheduleStart">+90 мин</output></div>
       <button id="scheduleSave">Создать экзамен</button>
@@ -111,8 +117,7 @@
     <h2 id="groupTitle">Изменить группу</h2>
     <p id="groupStudent"></p>
     <label for="groupName">Учебная группа</label>
-    <input id="groupName" maxlength="40" list="knownGroups" placeholder="Например, КСП 242" autocomplete="off">
-    <datalist id="knownGroups"></datalist>
+    <select id="groupName" required></select>
     <p id="groupNote">Выберите существующую группу или введите новую. Чтобы убрать привязку, оставьте поле пустым. Время, ответы и оценка сохранятся.</p>
     <p role="alert" id="groupError"></p>
     <div class="actions"><button type="button" class="secondary" data-cancel>Отмена</button><button id="groupSave">Сохранить группу</button></div>

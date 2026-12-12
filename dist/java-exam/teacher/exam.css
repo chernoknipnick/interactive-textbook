@@ -177,7 +177,7 @@ dialog [role=alert]{color:var(--alert);font-weight:600}
 #scheduleBox{margin:10px 0;border-radius:10px;background:var(--card);border:1px solid var(--line);padding:10px 16px}
 #scheduleCount{font-weight:500;color:var(--soft);margin-left:10px}
 #scheduleBox p{font-size:15px;color:var(--soft);margin:10px 0}
-#scheduleForm{display:grid;grid-template-columns:minmax(145px,1fr) minmax(245px,1.25fr) minmax(140px,.8fr) auto;align-items:end;gap:14px;margin-top:12px}
+#scheduleForm{display:grid;grid-template-columns:minmax(245px,1.5fr) minmax(140px,1fr) auto;align-items:end;gap:14px;margin-top:12px}
 #scheduleBox[open]{padding:16px 20px;border-color:var(--accent)}
 #desk:has(#scheduleBox[open]):has(#launch[hidden]):has(#finish[hidden]) :is(#launchGroup,#startRules){display:none}
 #scheduleBox summary{cursor:pointer;min-height:40px;font-size:19px;font-weight:650}
@@ -190,8 +190,23 @@ dialog [role=alert]{color:var(--alert);font-weight:600}
 .teacher nav#controls{flex-wrap:wrap}
 .teacher nav#controls button{white-space:normal}
 #scheduleForm input[type=datetime-local]{max-width:100%;width:100%;display:block}
-#scheduleForm input{min-width:0;margin:4px 0 0;padding:8px;min-height:44px}
+#scheduleForm input:not([type=radio]){min-width:0;margin:4px 0 0;padding:8px;min-height:44px}
 #scheduleForm label{font-size:15px;min-width:0}
+#scheduleGroups{grid-column:1/-1;min-width:0;margin:0;padding:0;border:0}
+#scheduleGroups legend{padding:0;font-size:15px;font-weight:650;margin-bottom:6px}
+#groupOptions{display:flex;flex-wrap:wrap;gap:8px}
+#groupOptions label{display:flex;position:relative;cursor:pointer;max-width:100%}
+#groupOptions input{position:absolute;width:1px;height:1px;opacity:0}
+#groupOptions span{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 14px;min-height:44px;min-width:0;width:100%;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);overflow-wrap:anywhere}
+#groupOptions span::before{content:"";box-sizing:border-box;flex:none;width:16px;height:16px;border:1px solid var(--soft);border-radius:50%}
+#groupOptions label:hover span{border-color:var(--accent);background:var(--tint)}
+#groupOptions input:checked+span{color:var(--accent);border-color:var(--accent);background:var(--tint);box-shadow:inset 0 0 0 1px var(--accent)}
+#groupOptions input:checked+span::before{border:5px solid var(--accent);background:var(--card)}
+#groupOptions input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+#groupOptions input:disabled+span{cursor:default;opacity:.65}
+#customGroup{margin-top:10px;max-width:420px}
+@media(max-width:720px){#scheduleForm{grid-template-columns:minmax(0,1fr)}}
+@media(forced-colors:active){#groupOptions input:checked+span{outline:2px solid Highlight}}
 #scheduleList>div{display:grid;grid-template-columns:minmax(90px,1fr) 290px minmax(140px,1fr) 290px;align-items:center;font-size:15px;gap:8px;border-top:1px solid var(--line);padding:7px 0;overflow-wrap:anywhere}
 #scheduleList>div:first-child{margin-top:12px}
 #scheduleList button{padding:4px 10px;min-height:34px}
@@ -238,7 +253,7 @@ dialog [role=alert]{color:var(--alert);font-weight:600}
 #visibilityNote{display:flex;gap:12px;align-items:center;flex-basis:100%;font-size:16px;background:color-mix(in srgb,#ea9400 14%,var(--card));padding:10px 12px;border-left:4px solid #d78000}
 #visibilityNote button{margin-left:auto}
 @media(max-width:980px){
-  #scheduleForm,#scheduleList>div{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #scheduleList>div{grid-template-columns:repeat(2,minmax(0,1fr))}
   #scheduleList>div>div{justify-content:start}
   #launchGroup{margin-left:0}
 }
@@ -250,6 +265,9 @@ dialog [role=alert]{color:var(--alert);font-weight:600}
   #scheduleForm .schedule-time{display:flex;align-items:center;gap:12px}
   #scheduleEnd{margin:0;min-height:36px}
   #scheduleForm,#scheduleList>div{grid-template-columns:minmax(0,1fr)}
+  #groupOptions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr))}
+  #groupOptions span{padding:8px 6px}
+  #groupOptions .long-group{grid-column:1/-1}
   #launchGroup,#launchGroup select{width:100%;max-width:none;flex-wrap:wrap}
   #visibilityNote{display:block;font-size:14px}
   #visibilityNote button{margin:6px 0 0;min-height:34px;padding:4px 12px}
