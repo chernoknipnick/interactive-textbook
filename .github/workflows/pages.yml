@@ -36,6 +36,7 @@ jobs:
         run: python labs/java-practice/build_student.py build
       - name: Verify the unified package and apply explicit feature switches
         env:
+          TEXTBOOK_JAVA_PILOT: ${{ vars.TEXTBOOK_JAVA_PILOT }}
           TEXTBOOK_JAVA_PRACTICE: ${{ vars.TEXTBOOK_JAVA_PRACTICE }}
           TEXTBOOK_JAVA_EXAM: ${{ vars.TEXTBOOK_JAVA_EXAM }}
         run: |

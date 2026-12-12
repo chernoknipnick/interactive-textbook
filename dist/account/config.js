@@ -1,5 +1,6 @@
 // Browser configuration contains only a Supabase publishable key.
 window.textbookConfig = {
+  javaPilot:false,
   javaPractice: {enabled:false},
   // Configure either the Java exam function of this project or a dedicated HTTPS origin.
   javaExam: {api:"", origin:""},

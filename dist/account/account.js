@@ -24,7 +24,16 @@ let activeActions = 0;
 let pendingFeedbackWrites = 0;
 const activeButtons = new Set();
 let client;
-const practiceEnabled = config.javaPractice?.enabled === true;
+const pilot = config.javaPilot === true;
+async function hasJavaAccess(isTeacher) {
+  if (!pilot) return true;
+  try {
+    const access = await import("./pilot-access.js");
+    return await access.allowed(client, isTeacher ? "admin" : "student");
+  } catch { return false; }
+}
+
+const practiceEnabled = pilot || config.javaPractice?.enabled === true;
 const practiceSection = document.getElementById("java-practice");
 const practiceStatus = document.getElementById("java-practice-status");
 let journal, weeklyNotice;
@@ -45,9 +54,17 @@ async function connectPractice(isTeacher, version, groupsTask, background) {
       if (!current()) return;
       journal = module;
       practiceStatus.hidden = true;
-      journal.open(client);
-      const roster = await groupsTask;
-      if (current()) journal.setRoster(roster);
+      if (!pilot) journal.open(client);
+      let roster = await groupsTask;
+      if (!current()) return;
+      if (pilot) {
+        const access = await import("./pilot-access.js");
+        roster = await access.journalRoster(client, roster);
+        if (!current()) return;
+        if (!roster) { resetPractice(); return; }
+        journal.open(client);
+      }
+      journal.setRoster(roster);
     } else {
       for (const link of practiceSection.querySelectorAll("a[data-task]")) {
         link.href = "../java-lab/work/?task=" + link.dataset.task;
@@ -60,7 +77,8 @@ async function connectPractice(isTeacher, version, groupsTask, background) {
     }
   } catch {
     if (!current()) return;
-    if (isTeacher && journal) journal.rosterError();
+    if (pilot && isTeacher) resetPractice();
+    else if (isTeacher && journal) journal.rosterError();
     else {
       practiceStatus.textContent = isTeacher
         ? "Не удалось открыть журнал Java. Обновите страницу."
@@ -483,12 +501,14 @@ async function loadAccount(identity, version, background) {
       profile = {full_name: user.user_metadata.full_name};
     }
 
+    const allowed = await hasJavaAccess(isTeacher);
+    if (!current()) return false;
     const groups = document.getElementById("groups");
     const loadingGroups = dashboard.hidden || teacher !== isTeacher;
     if (loadingGroups) {
       groups.replaceChildren(node("p", "Загружаем группы…", "muted"));
     }
-    if (teacher !== isTeacher) resetPractice();
+    if (!allowed || teacher !== isTeacher) resetPractice();
     teacher = isTeacher;
     describeAccount(teacher, !document.getElementById("admin-section").hidden);
     document.getElementById("account-email").textContent = user.email || "";
@@ -508,14 +528,14 @@ async function loadAccount(identity, version, background) {
     } catch {}
     dashboard.hidden = false;
     window.textbookExam.connect(user.id, profile?.full_name || user.email || "Обучающийся",
-      async () => checked(await client.auth.getSession()).session);
+      async () => checked(await client.auth.getSession()).session, allowed);
     recovery.hidden = true;
     loading.hidden = true;
 
     const groupsTask = loadGroups(user, isTeacher, version);
     const updates = await Promise.allSettled([
       groupsTask,
-      connectPractice(isTeacher, version, groupsTask, background),
+      allowed ? connectPractice(isTeacher, version, groupsTask, background) : undefined,
       loadFeedback(version),
       window.textbookAdminPanel.load(client, user, () => authIdentity === identity, background).then(({isAdmin, complete}) => {
         if (current()) describeAccount(isTeacher, isAdmin);
@@ -535,7 +555,8 @@ async function loadAccount(identity, version, background) {
       resetAccount();
       showSignedOut();
     } else {
-      if (teacher) resetPractice();
+      if (teacher || pilot) resetPractice();
+      if (pilot) window.textbookExam.reset();
       if (background) return false;
       message(explain(error), true);
       retry.hidden = !dashboard.hidden || !recovery.hidden;

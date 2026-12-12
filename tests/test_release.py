@@ -18,6 +18,18 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual("/functions/v1/java-exam" in config,exam)
             self.assertIn('origin:""',config)
 
+    def test_pilot_only_enables_gated_features(self):
+        source=(ROOT/"dist/account/config.js").read_text(encoding="utf-8")
+        config=configure(source,False,False,True)
+        self.assertIn("javaPilot:true",config)
+        self.assertIn("javaPractice: {enabled:false}",config)
+        self.assertIn('javaExam: {api:"", origin:""}',config)
+        self.assertIn('javaPilotApi:"https://', config)
+        self.assertIn("/functions/v1/java-exam",config)
+        for practice,exam in [(True,False),(False,True),(True,True)]:
+            with self.assertRaises(ValueError):
+                configure(source,practice,exam,True)
+
     def test_no_private_payloads_in_public_files(self):
         for name,data in [("a/materials.json",b"{}"),("api.ts",b""),("supabase/s.js",b""),
                           ("config.js",b"sb_secret_example"),("demo.js",b"window.demoRoster={};"),

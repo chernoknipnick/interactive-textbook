@@ -2,7 +2,8 @@
 (() => {
   const script = document.currentScript;
   const teacher = script.dataset.role==="teacher";
-  const config=window.textbookConfig, endpoint=config?.javaExam?.api;
+  const config=window.textbookConfig;
+  const endpoint=config?.javaPilot===true ? config.javaPilotApi : config?.javaExam?.api;
   const account=new URL(teacher?"../../account/":"../account/",location.href);
   function message(text){
     const p=document.getElementById("entry");
@@ -21,6 +22,11 @@
     const first=(await client.auth.getSession()).data.session;
     if(!first){message("Войдите через учебник.");return;}
     const owner=first.user.id;
+    if(config.javaPilot===true){
+      const allowed=await import(new URL("pilot-access.js",account).href)
+        .then(access=>access.allowed(client,teacher?"admin":"student")).catch(()=>false);
+      if(!allowed){message("Экзамен доступен только участникам репетиции.");return;}
+    }
     // Keep an unacknowledged draft distinct from other students on this device.
     if(!teacher) window.examDraftPrefix="java-exam-v1/"+owner+"/";
     client.auth.onAuthStateChange((_event,session)=>{

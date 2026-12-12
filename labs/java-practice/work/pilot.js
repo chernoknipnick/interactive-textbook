@@ -2,7 +2,7 @@
 (() => {
   const config = window.studentConfig;
   const settings = window.textbookConfig;
-  const enabled = () => settings?.javaPractice?.enabled === true;
+  const enabled = () => settings?.javaPilot === true || settings?.javaPractice?.enabled === true;
   if (!enabled() || !window.supabase?.createClient || !settings.url || !settings.publishableKey) return;
   const client = window.supabase.createClient(settings.url, settings.publishableKey, {
     auth: {storageKey:"textbook-account-session", detectSessionInUrl:false}
@@ -36,6 +36,11 @@
     if(current.error || !user || user.id!==session.user.id)
       throw new Error("Не удалось подтвердить вход. Войди в личный кабинет и вернись к заданию.");
     if(!user.email_confirmed_at) throw new Error("Подтверди почту, затем снова войди в личный кабинет.");
+    if(settings.javaPilot===true) {
+      const allowed=await import("../../account/pilot-access.js")
+        .then(access=>access.allowed(client,"student")).catch(()=>false);
+      if(!allowed) throw new Error("Сдача доступна только участникам репетиции. Задания можно решать без записи.");
+    }
     const membership=await client.from("textbook_memberships").select("group_id").eq("user_id",user.id).limit(1);
     if(membership.error) throw new Error("Не удалось проверить группу. Обнови страницу или попробуй позже.");
     if(!membership.data?.length) throw new Error("Чтобы сдать работу, вступи в группу в личном кабинете.");

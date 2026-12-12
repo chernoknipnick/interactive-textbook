@@ -17,7 +17,7 @@ LAB = ROOT / "labs/java-practice"
 SENSITIVE = {"materials.json","criteria.json","tickets.json","teacher-key.txt","index.ts","service_role","secrets.json"}
 REQUIRED = (
     "index.html","account/index.html","account/account.js","account/config.js",
-    "account/exam.js","account/java-task-titles.json","account/supabase.js",
+    "account/exam.js","account/pilot-access.js","account/java-task-titles.json","account/supabase.js",
     "neural-network/index.html","neural-network/lab/record.js","neural-network/worksheet.docx",
     "java-lab/index.html","java-lab/runner.js","java-lab/runtime/runner.core.wasm",
     "java-lab/work/index.html","java-exam/index.html","java-exam/session.js",
@@ -32,13 +32,18 @@ def flag(name):
     check(raw in ("","true","false"), "Expected true or false for "+name)
     return raw=="true"
 
-def configure(raw, practice, exam):
+def configure(raw, practice, exam, pilot=False):
+    check(not (pilot and (practice or exam)), "Pilot mode cannot be combined with public Java features")
+    check(raw.count("javaPilot:false")==1, "Expected pilot mode to be off in source")
     # Only the URL already used by the textbook can be selected. Never inject an arbitrary host.
     site = re.search(r'\burl:\s*"(https://[a-z0-9-]+\.supabase\.co)"', raw)
     check(site and "publishableKey:" in raw, "Missing Supabase browser configuration")
     opt='javaPractice: {enabled:false}'
     target='javaExam: {api:"", origin:""}'
     check(raw.count(opt)==1 and raw.count(target)==1,"Expected the safe default configuration")
+    if pilot:
+        # Cached clients from before the pilot only see disabled public flags.
+        raw = raw.replace("javaPilot:false", 'javaPilot:true, javaPilotApi:"'+site[1]+'/functions/v1/java-exam"')
     if practice:
         raw = raw.replace(opt, 'javaPractice: {enabled:true}')
     if exam:
@@ -126,7 +131,7 @@ def main():
     parser.add_argument("--out",type=Path,help="Local directory outside the checkout")
     parser.add_argument("--materials",type=Path,help="Private materials.json, never put this in Git")
     args=parser.parse_args()
-    practice,exam=flag("PRACTICE"),flag("EXAM")
+    practice,exam,pilot=flag("PRACTICE"),flag("EXAM"),flag("PILOT")
     if args.materials:
         check(args.out is not None,"Use --out with --materials")
     if args.out:
@@ -136,10 +141,10 @@ def main():
             subprocess.run([sys.executable,*script],cwd=ROOT,check=True)
     check(SITE.resolve()==ROOT/"build" and (SITE/"account/config.js").resolve().is_relative_to(SITE),"Invalid build path")
     config=(ROOT/"dist/account/config.js").read_text(encoding="utf-8")
-    (SITE/"account/config.js").write_text(configure(config,practice,exam),encoding="utf-8",newline="\n")
+    (SITE/"account/config.js").write_text(configure(config,practice,exam,pilot),encoding="utf-8",newline="\n")
     material,raw=private_material(args.materials) if args.materials else (None,None)
     digests=verify(SITE,material)
-    print(f"Verified {len(digests)} files. Recorded practice: {practice}. Exam API: {exam}.")
+    print(f"Verified {len(digests)} files. Public practice: {practice}. Public exam: {exam}. Restricted pilot: {pilot}.")
     if not args.out:return
     output=args.out.resolve()
     output.mkdir(exist_ok=True,parents=True)
@@ -154,7 +159,7 @@ def main():
         entries.append((folder+"materials.json",raw))
         entries.append(("DEPLOY.md",(ROOT/"docs/DEPLOY.md").read_bytes()))
         files["Supabase-PRIVATE.zip"]=bundle(output/"Supabase-PRIVATE.zip",entries)
-    manifest={"practice":practice,"exam":exam,"sha256":files,"site_files":digests}
+    manifest={"practice":practice,"exam":exam,"pilot":pilot,"sha256":files,"site_files":digests}
     (output/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print("Local only:",", ".join(files))
 

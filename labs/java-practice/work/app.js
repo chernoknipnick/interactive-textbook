@@ -23,7 +23,7 @@ async function student() {
   const free=new URL("./",document.baseURI);
   if(task) free.searchParams.set("task",task.id);
   for (const id of ["freePractice","freeChoice","freeGate"]) $(id).href=free.href;
-  if(window.textbookConfig?.javaPractice?.enabled!==true) {
+  if(window.textbookConfig?.javaPilot!==true && window.textbookConfig?.javaPractice?.enabled!==true) {
     $("gateStatus").textContent="Сдача в журнал пока закрыта. Все задания можно решать и проверять без записи.";
     $("signIn").classList.remove("primary");
     $("freeGate").className="btn primary";

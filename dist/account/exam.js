@@ -7,7 +7,8 @@
   const heading = el("account-title");
   const enter = el("exam-enter"), check = el("exam-check");
   const originalTitle = document.title;
-  const {javaExam: setting = {}, url, publishableKey} = window.textbookConfig;
+  const {javaExam, javaPilot, javaPilotApi, url, publishableKey} = window.textbookConfig;
+  const setting = javaPilot === true ? {api: javaPilotApi} : (javaExam || {});
   const pages = Boolean(setting.api);
   const date = new Intl.DateTimeFormat("ru-RU", {
     timeZone:"Europe/Moscow", day:"numeric", month:"long", year:"numeric", hour:"2-digit", minute:"2-digit"
@@ -27,6 +28,8 @@
       }
     }
   } catch { /* The public build has no scheduled exam endpoint by default. */ }
+
+  const configuredEndpoint = endpoint;
 
   function cancel() {
     operation?.abort();
@@ -199,11 +202,16 @@
     if (e.persisted && !page.hidden && identity) eligibility();
   });
   window.textbookExam = {
-    connect(id, name, getSession) {
+    connect(id, name, getSession, allowed = false) {
+      // Visitors outside the rehearsal keep the ordinary "not scheduled" page.
+      const next = allowed ? configuredEndpoint : "";
+      const changed = next !== endpoint && !page.hidden;
+      endpoint = next;
       identity = id;
       readSession = getSession;
       el("exam-name").textContent = name;
       route();
+      if (changed && !page.hidden) eligibility();
     },
     reset() {
       identity = readSession = null;
