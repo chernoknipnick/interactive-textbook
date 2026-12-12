@@ -195,10 +195,7 @@
 <div class="journal-head">
   <h1 id="journalTitle" tabindex="-1">Сданные работы</h1>
   <button class="secondary" id="backToWorks" hidden>← К списку работ</button>
-  <div class="bar">
-    <button class="secondary" id="refresh">Обновить</button>
-    <button id="nextWork" hidden>Следующая работа →</button>
-  </div>
+  <button class="secondary" id="refresh">Обновить</button>
 </div>
 <p id="status" role="status"></p>
 <div id="journalList">
@@ -236,16 +233,41 @@
 <div class="review-header">
   <h1 id="reviewStudent" tabindex="-1"></h1>
   <div id="workIdentity"></div>
-  <h2 id="heading"></h2><p id="when"></p>
+  <h2 id="heading"></h2>
 </div>
-<section><h2 id="score"></h2><p id="hint"></p><form id="grading">
-<div class="bar" id="marks"></div><label>Итоговая оценка<select id="mark"><option value="">По сумме баллов</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
-<label>Комментарий преподавателя<textarea id="comment" maxlength="2000"></textarea></label>
-<button>Сохранить оценку</button><strong id="saved" role="status"></strong></form><button id="retry" hidden>Повторить проверку</button></section>
-<div id="extensions"></div><details id="history"></details><div id="answers"></div>
-<section><h2>Видимость страницы</h2><p>События относятся только к странице билета. Причина переключения неизвестна. Данные не участвуют в оценке.</p>
+<form id="grading" novalidate>
+  <div id="reviewSteps" role="group" aria-label="Этапы проверки">
+    <button type="button" data-step="0"><span>1</span>Теория</button>
+    <button type="button" data-step="1"><span>2</span>Разбор</button>
+    <button type="button" data-step="2"><span>3</span>Код</button>
+    <button type="button" data-step="3">Итог</button>
+  </div>
+  <p id="hint" role="status" hidden></p>
+  <button id="retry" type="button" class="secondary" hidden>Повторить проверку</button>
+  <div id="answers"></div>
+  <section id="gradeSummary" hidden>
+    <h2 tabindex="-1">Итоговая оценка</h2>
+    <div id="breakdown"></div>
+    <div id="finalFields">
+      <p id="score" aria-live="polite"></p>
+      <label>Как выставить оценку<select id="mark"><option value="">По сумме баллов</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+      <label>Комментарий преподавателя <span>(необязательно)</span><textarea id="comment" maxlength="2000" rows="2"></textarea></label>
+    </div>
+  </section>
+  <div class="review-actions">
+    <button type="button" id="prevPart" class="secondary">← Назад</button>
+    <button type="button" id="nextPart"></button>
+    <button type="submit" id="saveGrade" hidden>Сохранить оценку</button>
+    <button type="button" class="secondary" id="nextWork" hidden>Следующая работа →</button>
+  </div>
+  <strong id="saved" role="status"></strong>
+</form>
+<details id="reviewDetails">
+<summary>Время и события</summary>
+<p id="when"></p><div id="extensions"></div><details id="history"></details>
+<h3>Видимость страницы</h3><p>События относятся только к странице билета. Причина переключения неизвестна. Данные не участвуют в оценке.</p>
 <dl><dt>Замечено переходов в скрытое состояние</dt><dd id="leaves"></dd><dt>Страница видна</dt><dd id="visible"></dd><dt>Страница скрыта</dt><dd id="hidden-time"></dd><dt>Нет наблюдений</dt><dd id="unknown"></dd></dl>
-<p>Длительность считается по соседним сообщениям браузера. Интервал больше 12 секунд, время между загрузками и пропущенные сообщения относятся к строке «Нет наблюдений».</p></section></article></div><p id="entry" role="status">Проверяем доступ…</p></main>
+<p>Длительность считается по соседним сообщениям браузера. Интервал больше 12 секунд, время между загрузками и пропущенные сообщения относятся к строке «Нет наблюдений».</p></details></article></div><p id="entry" role="status">Проверяем доступ…</p></main>
 <script src="../../account/supabase.js"></script><script src="../../account/config.js"></script>
 <script src="../../java-lab/runner.js"></script><script src="session.js" data-role="teacher"></script>
 <script src="browser-grade.js"></script></body></html>

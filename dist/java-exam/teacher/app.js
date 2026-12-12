@@ -13,29 +13,107 @@ window.addEventListener("beforeunload",event=>{
   }
 });
 const node=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n;};
+const parts=["Теория","Разбор","Код"], limits=[2,3,5];
+let reviewPart=0;
+const awaitingSync=new WeakSet();
+const pointInputs=()=>[...$("answers").querySelectorAll("input[type=number]")];
+const canGrade=()=>!awaitingSync.has(item) && Boolean(item?.auto||item?.manual);
+const formatPoint=n=>n.toLocaleString("ru-RU");
 function preview(){
-  const [a,b,c]=[...$("marks").querySelectorAll("input")].map(f=>Number(f.value));
+  const inputs=pointInputs();
+  if(!canGrade() || inputs.length!==3 || inputs.some(f=>!f.validity.valid))return;
+  const [a,b,c]=inputs.map(f=>f.valueAsNumber);
   const sum=a+b+c;
-  const grade=$("mark").value||(sum<5||c<2?2:sum>=9?5:sum>=7?4:3);
-  $("score").textContent=sum+" / 10 · Оценка "+grade;
+  const calculated=sum<5||c<2?2:sum>=9?5:sum>=7?4:3;
+  const grade=$("mark").value||calculated;
+  $("score").textContent=formatPoint(sum)+" / 10 · Оценка "+grade;
+  $("mark").options[0].textContent="По баллам — "+calculated;
+  inputs.forEach((f,i)=>{
+    const edit=$("breakdown").children[i];
+    edit.querySelector("strong").textContent=formatPoint(f.valueAsNumber)+" / "+limits[i];
+  });
+}
+function displayPart(index,focus=false){
+  reviewPart=index;
+  const final=index===3;
+  for(const section of $("answers").children)section.hidden=Number(section.dataset.part)!==index;
+  for(const b of $("reviewSteps").children){
+    if(Number(b.dataset.step)===index)b.setAttribute("aria-current","step");
+    else b.removeAttribute("aria-current");
+  }
+  $("gradeSummary").hidden=!final;
+  $("prevPart").hidden=index===0;
+  $("nextPart").hidden=final;
+  $("nextPart").textContent=index===2?"К итогу →":"К заданию "+(index+2)+" →";
+  $("saveGrade").hidden=!final||!canGrade();
+  $("nextWork").hidden=!final||nextWorkId()==null;
+  if(final)preview();
+  if(focus){
+    const card=final?$("gradeSummary"):$("answers").children[index];
+    card.querySelector("h2").focus({preventScroll:true});
+    $("reviewSteps").scrollIntoView({block:"start"});
+  }
+}
+function validPoints(){
+  if(!canGrade())return true;
+  const inputs=pointInputs();
+  const invalid=inputs.findIndex(f=>!f.validity.valid);
+  if(invalid<0)return inputs.length===3;
+  if(invalid!==reviewPart)displayPart(invalid);
+  inputs[invalid].reportValidity();
+  return false;
+}
+function goToPart(index){
+  if(grading || !item || index<0 || index>3 || !validPoints())return;
+  displayPart(index,true);
+}
+for(const button of $("reviewSteps").children)button.onclick=()=>goToPart(Number(button.dataset.step));
+$("prevPart").onclick=()=>goToPart(reviewPart-1);
+$("nextPart").onclick=()=>goToPart(reviewPart+1);
+$("grading").onkeydown=e=>{
+  if(e.key==="Enter" && e.target.type==="number"){
+    e.preventDefault();
+    if(!e.repeat && !e.isComposing)goToPart(reviewPart+1);
+  }
+};
+function scoreField(i){
+  const max=limits[i], saved=item.manual?.points[i], suggested=item.auto?.points?.[i];
+  const box=node("div","");
+  box.className="point-field";
+  const label=node("label","Балл за задание");
+  label.htmlFor="points"+i;
+  const input=node("input","");
+  Object.assign(input,{id:label.htmlFor,type:"number",min:0,max,step:0.5,required:true,value:saved??suggested??0});
+  input.setAttribute("inputmode","decimal");
+  input.setAttribute("aria-describedby","range"+i);
+  const range=node("span","из "+max);
+  range.id="range"+i;
+  const info=node("small",saved!=null?"Сохранено — "+formatPoint(saved):
+    suggested!=null?"Автопроверка — "+formatPoint(suggested):"Проверьте вручную");
+  const controls=node("div","");
+  controls.append(input,range);
+  box.append(label,controls,info);
+  return box;
 }
 function scores(){
-  const auto=item.auto, manual=item.manual;
-  $("grading").hidden=!auto&&!manual;
-  $("retry").hidden=!!manual||!auto?.error;
-  $("saved").textContent=manual?" Сохранено":"";
-  $("hint").textContent=manual?"Оценка подтверждена преподавателем. При необходимости измените баллы и сохраните ещё раз.":
-    auto?.error||(auto?"Автопроверка · "+auto.points.join(" + ")+" · оценка "+auto.mark+". Сверьте смысл ответов с ключом. Совпадение терминов не гарантирует верный ответ.":"Идёт проверка Java…");
-  $("marks").replaceChildren();
-  [2,3,5].forEach((max,i)=>{
-    const label=node("label",["Теория","Разбор","Код"][i]+" / "+max);
-    const input=document.createElement("input");
-    Object.assign(input,{type:"number",min:0,max,step:0.5,required:true,value:manual?.points[i]??auto?.points?.[i]??0});
-    label.append(input);$("marks").append(label);
-  });
+  const {auto,manual}=item;
+  const syncing=awaitingSync.has(item);
+  $("retry").hidden=syncing||!!manual||!auto?.error;
+  $("saved").textContent=manual&&!syncing?"Сохранено":"";
+  $("hint").hidden=!syncing && (!!manual||Boolean(auto&&!auto.error));
+  $("hint").textContent=syncing?"Изменения приняты. Обновите журнал, чтобы увидеть результат.":
+    auto?.error||"Идёт проверка Java. Баллы появятся, когда она завершится.";
+  $("finalFields").hidden=!canGrade();
   $("mark").value=manual?.override??"";
   $("comment").value=manual?.comment||"";
-  if($("grading").hidden)$("score").textContent="Предварительная оценка";else preview();
+  $("breakdown").replaceChildren();
+  parts.forEach((name,i)=>{
+    const edit=node("button","");
+    edit.type="button";
+    edit.append(node("span",name),node("strong","—"));
+    edit.onclick=()=>goToPart(i);
+    $("breakdown").append(edit);
+  });
   $("history").hidden=!item.history.length;
   $("history").replaceChildren(node("summary","Заменённые билеты · "+item.swaps));
   item.history.forEach(h=>$("history").append(node("pre","Билет "+h.ticket+" · "+time(h.at)+String.fromCharCode(10)+h.answers.join(String.fromCharCode(10)))));
@@ -173,7 +251,7 @@ function nextWorkId(){
 function setJournalScreen(detail){
   $("journalList").hidden=$("journalTitle").hidden=detail;
   $("backToWorks").hidden=$("review").hidden=!detail;
-  $("nextWork").hidden=!detail || nextWorkId()==null;
+  $("nextWork").hidden=!detail || reviewPart!==3 || nextWorkId()==null;
 }
 function returnToWorks(record=true){
   ++reviewSeq;
@@ -209,6 +287,10 @@ $("nextWork").onclick=()=>{
   show(id,true);
 };
 function show(id,focus=false) {
+  if(item?.id!==id){
+    reviewPart=0;
+    $("reviewDetails").open=$("history").open=false;
+  }
   dirtyGrade=false;
   item=attempts.find(a=>a.id===id);
   if(!item){returnToWorks();$("status").textContent="Работа больше не доступна. Выберите другую из списка.";return;}
@@ -230,26 +312,31 @@ function show(id,focus=false) {
   $("when").textContent="Начало "+time(item.started)+" · Сдача "+time(item.finished)+" МСК"+(item.forced?" · Завершено преподавателем":item.expired?" · Время истекло":"");
   $("answers").replaceChildren();
   const prompts=[item.ticket.theory, "Укажите точный вывод программы и объясните ход выполнения.", item.ticket.task];
-  for (const [i,answer] of item.answers.entries()) {
+  for (const [i,prompt] of prompts.entries()) {
     const section=document.createElement("section");
-    const h=document.createElement("h3"); h.textContent=["1. Объяснить","2. Разобрать программу","3. Решить задачу"][i];
-    const p=document.createElement("p"); p.textContent=prompts[i]; section.append(h,p);
-    if(i===1){const pre=document.createElement("pre"); pre.textContent=item.ticket.java; section.append(pre);}
-    const label=document.createElement("strong"); label.textContent="Ответ ученика";
-    const text=document.createElement("p"); text.className="answer"; text.textContent=answer;
-    section.append(label,text);
-    if(item.auto?.reasons)section.append(node("p",item.auto.reasons[i]));
-    if(i===2){
-      const oral=node("details","");
-      oral.append(node("summary","Короткая устная проверка"),
-        node("p","Попросите объяснить одну строку решения. Затем измените входные данные на граничные и попросите предсказать результат до запуска."));
-      section.append(oral);
-    }
+    section.dataset.part=i;
+    const h=node("h2","Задание "+(i+1)+" из 3 · "+parts[i]);
+    h.tabIndex=-1;
+    section.append(h,node("p",prompt));
+    if(i===1)section.append(node("pre",item.ticket.java));
+    const answer=item.answers[i]||"";
+    const text=node(i===2?"pre":"p",answer.trim()?answer:"Нет ответа");
+    text.className="answer";
+    section.append(node("h3","Ответ ученика"),text);
+    const help=node("details","");
+    help.append(node("summary",i===2?"Проверка кода":"Сверить с ключом"));
     if(i<2){
-      const key=node("details","");
-      key.append(node("summary","Сверить с ключом"),node("pre",i?item.key.expected+String.fromCharCode(10)+item.key.why:item.key.theory));section.append(key);
-    } $("answers").append(section);
+      help.append(node("pre",i?item.key.expected+"\n"+item.key.why:item.key.theory),
+        node("p","Сверьте смысл ответа с ключом. Совпадения терминов недостаточно."));
+    }else{
+      help.append(node("p","Попросите объяснить одну строку решения и предсказать результат для граничных данных."));
+    }
+    if(item.auto?.reasons?.[i])help.append(node("p",item.auto.reasons[i]));
+    section.append(help);
+    if(canGrade())section.append(scoreField(i));
+    $("answers").append(section);
   }
+  displayPart(reviewPart);
   $("leaves").textContent=item.leaves; $("visible").textContent=duration(item.visible);
   $("hidden-time").textContent=duration(item.hidden); $("unknown").textContent=duration(item.unknown);
   if(focus){window.scrollTo(0,0);$("reviewStudent").focus({preventScroll:true});}
@@ -283,18 +370,24 @@ async function refresh(target=reviewTarget,quiet=false){
 }
 $("refresh").onclick=()=>{if(discardGrade())refresh();};
 $("exit").onclick=()=>{if(discardGrade())window.leaveExam();};
-$("grading").oninput=()=>{dirtyGrade=true;preview();$("saved").textContent=" Не сохранено";};
+$("grading").oninput=()=>{
+  dirtyGrade=true;
+  if(reviewPart===3)preview();
+  $("saved").textContent="Не сохранено";
+};
 async function submitGrade(retry){
-  if(grading || !item || (retry && (!item.auto?.error || item.manual || !discardGrade())))return;
+  if(grading || !canGrade() || (retry && (!item.auto?.error || item.manual || !discardGrade())))return;
+  if(!retry && (reviewPart!==3 || !validPoints() || !$("comment").reportValidity()))return;
   grading=true;
   ++reviewSeq;
+  loadingWorks=false;
   const current=item;
-  const controls=document.querySelectorAll("#grading :is(input,textarea,select,button), #backToWorks, #nextWork, #refresh, #retry, #deskTab, #exit");
+  const controls=document.querySelectorAll("#grading :is(input,textarea,select,button), #backToWorks, #refresh, #deskTab, #exit");
   controls.forEach(c=>c.disabled=true);
   $("saved").textContent=" Сохраняем…";
   try{
     const response=await window.examRequest("/grade",{method:"POST",body:JSON.stringify({
-      id:current.id,rev:current.gradeRev,retry,points:[...$("marks").querySelectorAll("input")].map(f=>Number(f.value)),
+      id:current.id,rev:current.gradeRev,retry,points:pointInputs().map(f=>f.valueAsNumber),
       override:Number($("mark").value)||null,comment:$("comment").value
     })});
     if(response.status===409){
@@ -304,7 +397,14 @@ async function submitGrade(retry){
     if(!response.ok)throw Error();
     dirtyGrade=false;
     $("saved").textContent=retry?" В очереди на проверку":" Сохранено";
-    await refresh(current.id);poll();
+    await refresh(current.id);
+    // A confirmed write followed by a failed read must not reuse an old gradeRev.
+    if(item===current && sessionActive){
+      awaitingSync.add(current);
+      deskWorkKey="";
+      show(current.id);
+    }
+    poll();
   }catch{$("saved").textContent=" Нет подтверждения. Сверьте работу перед повторной отправкой.";}
   finally{grading=false;controls.forEach(c=>c.disabled=false);}
 }
@@ -1064,7 +1164,7 @@ window.addEventListener("popstate",e=>{
   if(!snapshot || !sessionActive)return;
   const {screen="home",group,id}=e.state||{};
   if(busy||grading){
-    route("replace",$("desk").hidden?"journal":deskScreen,$("groupFilter").value,reviewTarget);
+    route(grading?"push":"replace",$("desk").hidden?"journal":deskScreen,$("groupFilter").value,reviewTarget);
     return;
   }
   if(screen==="journal"){
@@ -1186,9 +1286,9 @@ function display(data){
       }else{
         const label=workName(item,workNames());
         if($("reviewStudent").textContent!==label)$("reviewStudent").textContent=label;
-        if(!dirtyGrade && !item.manual && (owner.graded || (!item.auto && !owner.checking)))refresh(item.id,true);
+        if(!dirtyGrade && (awaitingSync.has(item) || (!item.manual && (owner.graded || (!item.auto && !owner.checking)))))refresh(item.id,true);
       }
-    }else if(!dirtyGrade && deskWorkKey!==journalKey())refresh(null,true);
+    }else if(!dirtyGrade && deskWorkKey!==journalKey())refresh(reviewTarget,true);
   }
   if(currentSession()?.closedAt!=null&&$("finishDialog").open)$("finishDialog").close();
 }
