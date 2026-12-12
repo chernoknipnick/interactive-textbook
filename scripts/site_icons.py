@@ -4,7 +4,7 @@ from pathlib import Path
 import os
 import re
 
-ASSET_VERSION = 55
+ASSET_VERSION = 56
 
 
 def add_site_icons(dist):
@@ -38,7 +38,7 @@ def add_site_icons(dist):
             # The lab and guide share the textbook header. The lab owns its interactive states.
             links = re.sub(r'^.*(?:reader-position|reading-presentation|java/motion)\.js.*\n', '', links, flags=re.MULTILINE)
             links = links.replace('<!-- /textbook-icons -->', f'<link rel="stylesheet" href="{prefix}neural-network/module.css?v={ASSET_VERSION}">\n<!-- /textbook-icons -->')
-        if (dist / "java-exam") in page.parents:
+        if (dist / "java-exam") in page.parents or (dist / "demo") in page.parents:
             # Standalone tools own their headers, dialogs and navigation. In particular
             # the textbook feedback dialog must not enter the exam's controls.
             links = re.sub(r'^.*(?:site-shell|reader-position|reading-presentation|java/motion)\.js.*\n', '', links, flags=re.MULTILINE)

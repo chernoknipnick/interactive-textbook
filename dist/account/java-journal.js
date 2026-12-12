@@ -278,7 +278,7 @@ function open(connection) {
   client=connection; section.hidden=false;
   by("status").textContent = "Загружаем группы…";
   if (!titlesRequest) {
-    titlesRequest=fetch("java-task-titles.json").then(res=>{
+    titlesRequest=fetch(new URL("java-task-titles.json",import.meta.url)).then(res=>{
       if (!res.ok) throw Error();
       return res.json();
     }).then(data=>{

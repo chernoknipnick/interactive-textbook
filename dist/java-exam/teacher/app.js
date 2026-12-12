@@ -474,7 +474,9 @@ $("export").onclick=async()=>{
 
 // Live dashboard: only summaries are polled. An open review keeps its own draft.
 let reviewSeq=0, snapshot=null, receivedAt=0, filter="all", pollTimer, fetching=false, busy=false;
-let mode=sessionStorage.deskMode, selectedAttempt, flashTimer, connected=false;
+const viewKey=window.createDemoExam?"textbook-showcase-view":"examView";
+const modeKey=window.createDemoExam?"textbook-showcase-mode":"deskMode";
+let mode=sessionStorage[modeKey], selectedAttempt, flashTimer, connected=false;
 const filterButtons=[...document.querySelectorAll("[data-filter]")];
 const clockText=t=>new Date(t).toLocaleTimeString("ru-RU",{hour12:false,timeZone:"Europe/Moscow"});
 const category=r=>r.finished!=null?"done":r.id!=null?"working":"waiting";
@@ -1183,7 +1185,7 @@ $("toggleRoster").onclick=()=>{showStudents=!showStudents;renderPhase();};
 function view(page,id,record=true){
   const desk=page==="desk";
   if(!desk && record)route("push","journal",null,id);
-  sessionStorage.examView=page;
+  sessionStorage[viewKey]=page;
   $("desk").hidden=!desk;
   $("journal").hidden=desk;
   $("deskTab").setAttribute("aria-pressed",String(desk&&deskScreen==="home"));
@@ -1225,7 +1227,7 @@ window.addEventListener("popstate",e=>{
 $("find").oninput=renderRoster;
 $("sort").onchange=renderRoster;
 for(const next of ["list","grid"]){
-  $(next+"Mode").onclick=()=>{mode=sessionStorage.deskMode=next;renderRoster();};
+  $(next+"Mode").onclick=()=>{mode=sessionStorage[modeKey]=next;renderRoster();};
 }
 for(const btn of filterButtons)btn.onclick=()=>{
   filter=btn.dataset.filter;
@@ -1311,7 +1313,7 @@ function display(data){
     $("controls").hidden=false;
     $("entry").hidden=true;
     const saved=window.history.state;
-    const journal=initialView==="journal" || (!initialView && sessionStorage.examView==="journal");
+    const journal=initialView==="journal" || (!initialView && sessionStorage[viewKey]==="journal");
     if(journal){
       route("replace","journal",null,saved?.id);
       view("journal",saved?.id,false);

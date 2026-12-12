@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Демонстрация кабинета преподавателя</title>
+</head>
+<body class="showcase-entry">
+  <header><a href="../"><img src="../favicon.svg" alt="" width="34" height="34">Учебник</a>
+    <a href="../">Открыть учебник ↗</a></header>
+  <main>
+    <section>
+      <p class="demo-label">Демонстрация платформы</p>
+      <h1>Кабинет преподавателя</h1>
+      <p>Посмотрите, как студент решает задачу, какую подсказку получает и как справляется с новым примером через неделю.</p>
+      <ul>
+        <li><b>Лабораторные</b>История кода и сравнение попыток</li>
+        <li><b>Экзамен по Java</b>Допуск, пульт и проверка работ</li>
+        <li><b>Статистика</b>Результаты по группам и студентам</li>
+      </ul>
+    </section>
+    <form id="demo-form" autocomplete="off">
+      <h2>Вход в демоверсию</h2>
+      <label>Логин<input id="demo-login" required maxlength="45" autocapitalize="none" spellcheck="false" autocomplete="username"></label>
+      <label>Пароль<input id="demo-password" type="password" maxlength="128" required autocomplete="current-password"></label>
+      <button id="demo-enter" disabled>Открыть кабинет →</button>
+      <p id="demo-status" role="status"></p>
+      <p class="demo-caption">Все студенты и работы вымышлены. Можно менять данные и оценки. Для возврата к исходному состоянию нажмите «Сбросить пример».</p>
+    </form>
+  </main>
+</body>
+</html>

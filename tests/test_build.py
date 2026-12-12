@@ -16,6 +16,20 @@ def digest_tree(directory):
             for p in directory.rglob("*") if p.is_file()}
 
 class BuildTests(unittest.TestCase):
+    def test_isolated_showcase(self):
+        site=ROOT / "build"
+        for path,role in [("","login"),("account","account"),("java-exam/teacher","teacher")]:
+            page=(site/"demo"/path/"index.html").read_text(encoding="utf-8")
+            self.assertIn(f'data-page="{role}"',page)
+            self.assertIn("Content-Security-Policy",page)
+            self.assertIn("/auth/v1/",page)
+            self.assertIn("noindex",page)
+            for token in ("site-shell.js","session.js","browser-grade.js","/rest/v1/","/functions/v1/"):
+                self.assertNotIn(token,page)
+        self.assertNotIn('/demo/',(site/"sitemap.xml").read_text(encoding="utf-8"))
+        for path in ["account/index.html","java-exam/teacher/index.html"]:
+            self.assertNotIn("showcase.js",(site/path).read_text(encoding="utf-8"))
+
     def test_source_unchanged_and_repeatable(self):
         before=digest_tree(ROOT / "dist")
         status=subprocess.check_output(["git","status","--porcelain"],cwd=ROOT)

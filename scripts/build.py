@@ -3,6 +3,7 @@ from pathlib import Path
 import shutil
 from site_icons import add_site_icons
 from site_content import prepare_metadata, build_search_index
+from showcase import build_showcase
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "dist"
@@ -15,6 +16,7 @@ def build_site():
     if OUTPUT.exists():
         shutil.rmtree(OUTPUT)
     shutil.copytree(SOURCE, OUTPUT)
+    build_showcase(OUTPUT)
     add_site_icons(OUTPUT)
     prepare_metadata(OUTPUT)
     build_search_index(OUTPUT)

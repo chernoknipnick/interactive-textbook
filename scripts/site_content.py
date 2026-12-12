@@ -63,7 +63,7 @@ def prepare_metadata(output):
         tags="\n".join(f'<meta {attr}="{name}" content="{escape(value,quote=True)}">' for attr,name,value in values)
         tags+=f'\n<link rel="canonical" href="{url}">\n'
         source=source.replace("</head>",tags+"</head>",1);page.write_bytes(source.encode("utf-8"))
-        if rel not in {"404.html", "practice.html"}:urls.append(url)
+        if rel not in {"404.html", "practice.html"} and not rel.startswith("demo/"):urls.append(url)
     sitemap='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+"".join("<url><loc>"+xml_escape(u)+"</loc></url>" for u in urls)+"</urlset>\n"
     (output/"sitemap.xml").write_bytes(sitemap.encode("utf-8"));(output/"robots.txt").write_bytes(("User-agent: *\nAllow: /\nSitemap: "+BASE+"sitemap.xml\n").encode())
 
@@ -92,7 +92,7 @@ def build_search_index(output):
     records=[]
     for page in sorted(output.rglob("*.html")):
         rel=page.relative_to(output).as_posix()
-        if rel in {"index.html","404.html","it/index.html","account/index.html","lectures/course.html"}:continue
+        if rel.startswith("demo/") or rel in {"index.html","404.html","it/index.html","account/index.html","lectures/course.html"}:continue
         if rel.startswith("neural-network/"):
             # Index the visible glossary and question headings at their actual anchors.
             source=page.read_text(encoding="utf-8")
