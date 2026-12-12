@@ -177,14 +177,15 @@ dialog [role=alert]{color:var(--alert);font-weight:600}
 /* A single task per screen: schedule, setup, admission, live monitoring. */
 #desk:is([data-screen="home"],[data-screen="create"]){max-width:1080px;margin:0 auto}
 #desk :is(#scheduleTitle,#homeTitle){font-size:clamp(23px,3vw,30px);letter-spacing:-.025em}
-#desk h1:focus{outline:none}
+html body.teacher:has(#desk){--bg:var(--tb-bg,#f4f6fa);--card:var(--tb-panel,#fff);background:var(--bg)!important}
+html[data-theme] body.teacher #desk h1[tabindex="-1"]:focus{outline:none!important}
 .page-heading,.flow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .page-heading{margin:28px 0 20px}
 .page-heading p{margin:5px 0 0;color:var(--soft)}
 #scheduleCount:not(:empty){display:block;color:var(--warn)}
 #scheduleList{display:grid;gap:12px;margin:0 0 20px}
 #scheduleList>p{margin:0;padding:24px;border:1px dashed var(--line);border-radius:12px;color:var(--soft)}
-.session-row{display:grid;grid-template-columns:1fr 1fr auto auto;gap:20px;align-items:center;padding:18px 20px;background:var(--card);border-radius:14px;border:1px solid var(--line);box-shadow:0 3px 12px #11274407}
+.session-row{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) 175px 300px;gap:16px;align-items:center;padding:18px 20px;background:var(--card);border-radius:14px;border:1px solid var(--line);box-shadow:0 3px 12px #11274407}
 .session-row>div{min-width:0;overflow-wrap:anywhere}
 .session-row strong{display:block;font-size:17px}
 .session-row small{display:block;font-size:15px;color:var(--soft);margin-top:3px}
@@ -194,12 +195,11 @@ dialog [role=alert]{color:var(--alert);font-weight:600}
 .session-status.past{background:var(--bg);color:var(--soft)}
 .session-actions{display:flex;gap:6px;flex-wrap:wrap}
 .session-actions button{font-size:15px;padding:8px 12px}
-.session-actions button.secondary:nth-child(2),#backSchedules{border-color:transparent;background:transparent}
+.session-actions button.secondary:nth-child(2){border-color:transparent;background:transparent}
 .session-actions .remove-slot{background:transparent;color:var(--alert);border-color:transparent}
 .session-actions .remove-slot:hover{border-color:var(--alert)}
-#examFlow{margin:6px 0 16px}
-#backSchedules{padding:6px 0;font-size:15px}
-#backSchedules:hover{text-decoration:underline}
+#examFlow{margin:22px 0 16px}
+#desk[data-screen=group] #examFlow{justify-content:center}
 #examSteps{list-style:none;padding:0;margin:0;display:flex;align-items:center;gap:14px;font-size:15px;font-weight:600;color:var(--soft)}
 #examSteps li{display:flex;align-items:center;gap:8px}
 #examSteps li+li:before{content:"";width:32px;height:1px;background:var(--line);margin-right:6px}
@@ -244,7 +244,7 @@ dialog [role=alert]{color:var(--alert);font-weight:600}
 #desk:has(#sync.offline)::before{content:"Нет связи с пультом. Ждём подключения…";display:block;color:var(--alert);padding:10px 0;font-weight:650}
 @media(max-width:1040px){
   #scheduleForm .setup-card{padding:16px}
-  .session-row{grid-template-columns:1fr 1fr auto;gap:12px}
+  .session-row{grid-template-columns:1fr 1fr 175px;gap:12px}
   .session-actions{grid-column:1/-1}
 }
 @media(max-width:760px){
@@ -254,7 +254,7 @@ dialog [role=alert]{color:var(--alert);font-weight:600}
   #examSteps li{gap:5px}
   #examSteps li+li:before{display:none}
   #examSteps b{width:24px;height:24px;font-size:13px}
-  #examFlow{gap:5px;margin:4px 0 14px}
+  #examFlow{gap:14px;margin:16px 0 14px}
   .session-row{grid-template-columns:minmax(0,1fr) auto;padding:16px}
   .session-status{grid-column:2;grid-row:1}
   .session-row>div:nth-child(2){grid-column:1/-1}

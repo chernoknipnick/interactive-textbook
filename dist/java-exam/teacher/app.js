@@ -182,7 +182,8 @@ function statusText(r){
 // Moscow time has UTC+03:00 for all dates accepted by this exam demo.
 const inputTime=t=>new Date(t+10800000).toISOString().slice(0,16);
 const moscow=t=>new Date(t).toLocaleString("ru-RU",{timeZone:"Europe/Moscow",dateStyle:"short",timeStyle:"short"});
-const slotWindow=s=>moscow(s.startsAt)+" — "+moscow(s.endsAt);
+const slotWindow=s=>moscow(s.startsAt)+" — "+(inputTime(s.startsAt).slice(0,10)===inputTime(s.endsAt).slice(0,10)?
+  inputTime(s.endsAt).slice(11):moscow(s.endsAt));
 const issueWindowMs=90*60*1000;
 const presetGroups=["КСП 242","КСП 243","КСП 245","КСП 246","КСП 247"];
 const selectedGroup=()=>$("groupOptions").querySelector("input:checked");
@@ -331,7 +332,6 @@ function renderSchedules(){
   slotKey=next;
   $("scheduleGroups").disabled=$("scheduleClock").disabled=$("calendar").disabled=busy;
   $("newExam").disabled=busy||slots.length>=5;
-  $("backSchedules").disabled=busy;
   const groups=slots.map(s=>snapshot.students.filter(r=>examGroup(r)===s.group));
   const stats=groups.map(rows=>[rows.filter(r=>r.approved||r.id!=null).length,rows.length,rows.filter(r=>r.finished!=null).length]);
   const key=JSON.stringify([slots,slots.map(s=>serverTime()>=s.endsAt),stats,busy,connected]);
@@ -348,7 +348,7 @@ function renderSchedules(){
     row.className="session-row";
     const name=node("div","");
     const phase=ended?"Завершён":expired?"Выдача закрыта":s.openedAt!=null?"Идёт экзамен":"Ожидает запуска";
-    name.append(node("strong",s.group),node("small",ended?"Сдали "+submitted+" из "+total:total?"Допущено "+approved+" из "+total:"Пока нет студентов"));
+    name.append(node("strong",s.group),node("small",!total?"Студентов нет":ended?"Сдали "+submitted+" из "+total:"Допущено "+approved+" из "+total));
     const date=node("div",""),from=inputTime(s.startsAt),to=inputTime(s.endsAt);
     date.append(node("strong",longDate(from.slice(0,10))),node("small",from.slice(11)+" — "+to.slice(11)+(from.slice(0,10)!==to.slice(0,10)?" (+1 день)":"")));
     const status=node("span",phase);
@@ -783,7 +783,7 @@ function renderPhase(){
   $("toggleRoster").hidden=!preparing;
   $("rosterPanel").hidden=!!preparing&&!showStudents;
   $("toggleRoster").setAttribute("aria-expanded",String(!$("rosterPanel").hidden));
-  const toggleLabel=showStudents?"Скрыть список студентов":"Показать список студентов и изменить группы";
+  const toggleLabel=showStudents?"Скрыть список студентов":"Список студентов и перевод в другую группу";
   if($("toggleRoster").textContent!==toggleLabel)$("toggleRoster").textContent=toggleLabel;
   const msg=closed?"Завершён · "+time(slot.closedAt):opened?"Экзамен открыт · "+time(slot.openedAt):"Ожидает запуска";
   const phase=!scheduled()?msg:!slot?(snapshot.schedules.length?"Выберите группу из расписания":"Первый шаг · создайте экзамен"):slot.group+" · "+
@@ -834,7 +834,8 @@ function openDesk(screen,group,mode="push",restore=false){
   deskScreen=screen;
   const home=screen==="home", create=screen==="create";
   $("scheduleHome").hidden=!home;
-  $("examFlow").hidden=home;
+  $("examFlow").hidden=home||screen==="all";
+  $("scheduleTitle").hidden=!create;
   $("scheduleBox").hidden=!create;
   $("liveDesk").hidden=home||create;
   $("desk").dataset.screen=screen;
@@ -859,7 +860,6 @@ function openDesk(screen,group,mode="push",restore=false){
   return true;
 }
 $("newExam").onclick=()=>openDesk("create");
-$("backSchedules").onclick=()=>openDesk("home");
 $("allStudents").onclick=()=>openDesk("all");
 $("toggleRoster").onclick=()=>{showStudents=!showStudents;renderPhase();};
 function view(page,id,record=true){
@@ -868,7 +868,7 @@ function view(page,id,record=true){
   sessionStorage.examView=page;
   $("desk").hidden=!desk;
   $("journal").hidden=desk;
-  $("deskTab").setAttribute("aria-pressed",String(desk));
+  $("deskTab").setAttribute("aria-pressed",String(desk&&deskScreen==="home"));
   $("journalTab").setAttribute("aria-pressed",String(!desk));
   if(!desk){
     $("review").hidden=true;
