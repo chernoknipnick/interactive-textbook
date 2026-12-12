@@ -39,6 +39,12 @@ for await (const line of createInterface({input:process.stdin})) {
   const {admin,method,path,body}=JSON.parse(line);
   try {
     const data=processRequest({admin,room,rows},method,path,body,Date.now(),materials);
+    if(admin && path==="/finish"){
+      // Another submitted paper outside the active name search in the same group.
+      const a=rows[0].state.attempt;
+      a.auto={points:[2,2,4],mark:4};
+      rows[1].state.attempt={...structuredClone(a),id:a.id+1,answers:["Вторая работа","0",""]};
+    }
     console.log(JSON.stringify({status:200,data}));
   } catch(e) {
     console.log(JSON.stringify({status:e.status||500,data:{error:e.message}}));
@@ -274,6 +280,9 @@ def main():
             teacher.fill("#journalSearch","java_demo")
             expect(teacher.locator("#attempts .openWork")).to_have_count(1)
             teacher.click("#attempts .openWork")
+            expect(teacher.locator("#groupProgress")).to_be_visible()
+            expect(teacher.locator("#groupTotal")).to_have_text("2")
+            expect(teacher.locator("#reviewsLeft")).to_have_text("2")
             expect(teacher.locator(".answer:visible")).to_have_text("Демонстрационный ответ")
             expect(teacher.locator("#saveGrade")).to_be_hidden()
             expect(teacher.locator("#answers")).to_contain_text("Тестовый ключ")
@@ -283,9 +292,20 @@ def main():
             expect(teacher.locator("#answers section[data-part='2']")).to_be_visible()
             teacher.click("#nextPart")
             expect(teacher.locator("#gradeSummary")).to_be_visible()
+            expect(teacher.locator("#nextWork")).to_be_visible()
             expect(teacher.locator(".answer:visible")).to_have_count(0)
             teacher.click("#prevPart")
             expect(teacher.locator("#answers section[data-part='2']")).to_be_visible()
+            teacher.click("#nextPart")
+            teacher.click("#saveGrade")
+            expect(teacher.locator(".answer:visible")).to_have_text("Вторая работа")
+            expect(teacher.locator("#reviewsLeft")).to_have_text("1")
+            teacher.click("#reviewSteps [data-step='3']")
+            expect(teacher.locator("#nextWork")).to_be_hidden()
+            teacher.click("#saveGrade")
+            expect(teacher.locator("#groupDone")).to_be_visible()
+            expect(teacher.locator("#reviewsLeft")).to_have_text("0")
+            expect(teacher.locator("#gradeSummary")).to_be_visible()
             teacher.click("#backToWorks")
             expect(teacher.locator("#journalSearch")).to_have_value("java_demo")
             learner.goto(ACCOUNT+"#java-exam")

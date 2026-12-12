@@ -230,10 +230,19 @@
   </details>
 </div>
 <article id="review" hidden>
+<div id="gradeNotice" role="status"></div>
 <div class="review-header">
-  <h1 id="reviewStudent" tabindex="-1"></h1>
-  <div id="workIdentity"></div>
-  <h2 id="heading"></h2>
+  <div>
+    <h1 id="reviewStudent" tabindex="-1"></h1>
+    <div id="workIdentity"></div>
+    <h2 id="heading"></h2>
+  </div>
+  <div id="groupProgress" role="status" aria-atomic="true">
+    <div>Осталось проверить <strong><span id="reviewsLeft"></span> из <span id="groupTotal"></span></strong></div>
+    <progress id="checkedBar" aria-label="Проверено работ в группе"></progress>
+    <small id="groupWaiting" hidden></small>
+    <small id="groupDone" hidden>Все сданные работы группы проверены</small>
+  </div>
 </div>
 <form id="grading" novalidate>
   <div id="reviewSteps" role="group" aria-label="Этапы проверки">
@@ -258,7 +267,7 @@
     <button type="button" id="prevPart" class="secondary">← Назад</button>
     <button type="button" id="nextPart"></button>
     <button type="submit" id="saveGrade" hidden>Сохранить оценку</button>
-    <button type="button" class="secondary" id="nextWork" hidden>Следующая работа →</button>
+    <button type="button" class="secondary" id="nextWork" hidden>Пропустить</button>
   </div>
   <strong id="saved" role="status"></strong>
 </form>

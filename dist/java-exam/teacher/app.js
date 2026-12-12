@@ -15,7 +15,7 @@ window.addEventListener("beforeunload",event=>{
 const node=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n;};
 const parts=["Теория","Разбор","Код"], limits=[2,3,5];
 let reviewPart=0;
-const awaitingSync=new WeakSet();
+const awaitingSync=new WeakMap();
 const pointInputs=()=>[...$("answers").querySelectorAll("input[type=number]")];
 const canGrade=()=>!awaitingSync.has(item) && Boolean(item?.auto||item?.manual);
 const formatPoint=n=>n.toLocaleString("ru-RU");
@@ -46,7 +46,7 @@ function displayPart(index,focus=false){
   $("nextPart").hidden=final;
   $("nextPart").textContent=index===2?"К итогу →":"К заданию "+(index+2)+" →";
   $("saveGrade").hidden=!final||!canGrade();
-  $("nextWork").hidden=!final||nextWorkId()==null;
+  updateWorkActions();
   if(final)preview();
   if(focus){
     const card=final?$("gradeSummary"):$("answers").children[index];
@@ -125,8 +125,8 @@ function duration(ms) {
 }
 // Keep the examination login for verification and search, never add profile
 // data to the grade payload or the answers export.
-let journalFilter="all",visibleWorkIds=[],workOrder=[],reviewTarget=null;
-let listPosition=0,returnId=null,deskWorkKey="",loadingWorks=false;
+let journalFilter="all",reviewTarget=null,hasNextWork=false;
+let listPosition=0,returnId=null,deskWorkKey="",progressKey="",loadingWorks=false;
 const workGroup=a=>a.examGroup||a.ownerGroup||"";
 const workKey=a=>JSON.stringify([a.id,a.owner]);
 const groupText=group=>group.replace(/^PILOT-Java-/i,"Тест · ")||"Без группы";
@@ -188,7 +188,6 @@ function journalRow(a,names,duplicates){
     if(grading || $("journalList").hidden)return;
     listPosition=window.scrollY;
     returnId=a.id;
-    workOrder=visibleWorkIds.slice();
     route("push","journal",null,a.id);
     ++reviewSeq;
     loadingWorks=false;
@@ -230,7 +229,6 @@ function renderJournal(){
     button.querySelector("b").textContent=matches.filter(a=>inFilter(a,key)).length;
   }
   const rows=matches.filter(a=>inFilter(a,journalFilter));
-  visibleWorkIds=rows.map(a=>a.id);
   const focused=document.activeElement.closest("#attempts tr")?.dataset.id;
   $("attempts").replaceChildren(...rows.map(a=>journalRow(a,names,duplicates)));
   if(focused)focusRow(focused);
@@ -244,14 +242,52 @@ function focusRow(id){
   const row=Array.from($("attempts").rows).find(r=>r.dataset.id===String(id));
   (row?.querySelector("button")||$("journalTitle")).focus({preventScroll:true});
 }
-function nextWorkId(){
-  const index=workOrder.indexOf(reviewTarget);
-  return index<0?undefined:workOrder.slice(index+1).find(id=>visibleWorkIds.includes(id));
+// Search and status filters belong to the list. Review the whole exam group
+// in journal order, including submissions added before our current position.
+function nextUngraded(current){
+  const group=workGroup(current);
+  if(!group)return null;
+  const start=attempts.indexOf(current);
+  if(start<0)return null;
+  for(let offset=1;offset<attempts.length;offset++){
+    const candidate=attempts[(start+offset)%attempts.length];
+    if(candidate.id!==current.id && workGroup(candidate)===group && workState(candidate)==="pending")return candidate;
+  }
+  return null;
+}
+function updateWorkActions(){
+  const next=hasNextWork && !awaitingSync.has(item);
+  $("nextWork").hidden=reviewPart!==3 || !next;
+  $("nextWork").textContent=item.manual?"Следующая работа →":"Пропустить";
+  $("saveGrade").textContent=next?"Сохранить и продолжить →":"Сохранить оценку";
+}
+function updateGroupProgress(fromDesk=false){
+  progressKey=journalKey();
+  const group=workGroup(item);
+  $("groupProgress").hidden=!group;
+  if(!group){hasNextWork=false;updateWorkActions();return;}
+  // An incoming submission must not overwrite edits or fetch everyone's answers.
+  const rows=fromDesk
+    ?snapshot.students.filter(s=>s.finished!=null && examGroup(s)===group)
+    :attempts.filter(a=>workGroup(a)===group);
+  const left=rows.filter(r=>!(fromDesk?r.graded:r.manual));
+  const waiting=left.filter(r=>fromDesk?r.checking:!r.auto);
+  hasNextWork=left.some(r=>r.id!==item.id && (fromDesk?!r.checking:r.auto));
+  updateWorkActions();
+  const key=[rows.length,left.length,waiting.length].join("/");
+  if($("groupProgress").dataset.counts===key)return;
+  $("groupProgress").dataset.counts=key;
+  $("reviewsLeft").textContent=left.length;
+  $("groupTotal").textContent=rows.length;
+  $("checkedBar").max=rows.length||1;
+  $("checkedBar").value=rows.length-left.length;
+  $("groupWaiting").hidden=!waiting.length;
+  $("groupWaiting").textContent="Из них на автопроверке — "+waiting.length;
+  $("groupDone").hidden=left.length!==0;
 }
 function setJournalScreen(detail){
   $("journalList").hidden=$("journalTitle").hidden=detail;
   $("backToWorks").hidden=$("review").hidden=!detail;
-  $("nextWork").hidden=!detail || reviewPart!==3 || nextWorkId()==null;
 }
 function returnToWorks(record=true){
   ++reviewSeq;
@@ -277,16 +313,11 @@ function leaveWork(){
 }
 $("backToWorks").onclick=leaveWork;
 $("nextWork").onclick=()=>{
-  const id=nextWorkId();
-  if(id==null||!discardGrade())return;
-  ++reviewSeq;
-  loadingWorks=false;
-  returnId=id;
-  route("replace","journal",null,id);
-  $("status").textContent="";
-  show(id,true);
+  if(!hasNextWork || loadingWorks || !discardGrade())return;
+  refresh(item.id,false,true);
 };
 function show(id,focus=false) {
+  $("gradeNotice").textContent="";
   if(item?.id!==id){
     reviewPart=0;
     $("reviewDetails").open=$("history").open=false;
@@ -296,6 +327,7 @@ function show(id,focus=false) {
   if(!item){returnToWorks();$("status").textContent="Работа больше не доступна. Выберите другую из списка.";return;}
   reviewTarget=item.id;
   setJournalScreen(true);
+  updateGroupProgress();
   $("reviewStudent").textContent=workName(item,workNames());
   $("workIdentity").textContent=[workGroup(item)||"Без группы",item.owner].filter(Boolean).join(" · ");
   $("extensions").replaceChildren();
@@ -342,9 +374,9 @@ function show(id,focus=false) {
   if(focus){window.scrollTo(0,0);$("reviewStudent").focus({preventScroll:true});}
 }
 function journalKey(){
-  return JSON.stringify(snapshot.students.filter(r=>r.finished!=null).map(r=>[r.id,r.login,r.graded,r.checking,r.profileName]));
+  return JSON.stringify(snapshot.students.filter(r=>r.finished!=null).map(r=>[r.id,r.login,r.graded,r.checking,r.profileName,examGroup(r)]));
 }
-async function refresh(target=reviewTarget,quiet=false){
+async function refresh(target=reviewTarget,quiet=false,skip=false){
   if($("journal").hidden || dirtyGrade || !sessionActive) return;
   const seq=++reviewSeq;
   const key=journalKey();
@@ -356,13 +388,27 @@ async function refresh(target=reviewTarget,quiet=false){
     if(!response.ok) throw Error();
     const data=await response.json();
     if(seq!==reviewSeq || $("journal").hidden || dirtyGrade || !sessionActive) return;
+    const previous=item;
+    const sync=awaitingSync.get(previous);
+    const current=data.attempts.find(a=>a.id===target);
+    if(sync && current && (workKey(current)!==workKey(previous) || !(current.gradeRev>previous.gradeRev)
+      || (sync==="grade" && !current.manual)))throw Error();
     attempts=data.attempts;
     deskWorkKey=key;
     $("status").textContent="";
     renderJournal();
     if(target!=null){
-      if(!workOrder.includes(target))workOrder=visibleWorkIds.slice();
-      show(target,item?.id!==target);
+      const advance=(skip || sync==="grade") && current && previous &&
+        workKey(current)===workKey(previous) && workGroup(current)===workGroup(previous);
+      const next=advance && nextUngraded(current);
+      if(next){
+        returnId=next.id;
+        route("replace","journal",null,next.id);
+        show(next.id,true);
+      }else show(target,previous?.id!==target);
+      if(sync==="grade" && current){
+        $("gradeNotice").textContent="Оценка сохранена · "+workName(current,workNames())+" — "+current.manual.mark;
+      }
     }else setJournalScreen(false);
   } catch {
     if(seq===reviewSeq)$("status").textContent="Не удалось обновить работы. Проверьте соединение и нажмите «Обновить».";
@@ -372,6 +418,7 @@ $("refresh").onclick=()=>{if(discardGrade())refresh();};
 $("exit").onclick=()=>{if(discardGrade())window.leaveExam();};
 $("grading").oninput=()=>{
   dirtyGrade=true;
+  $("gradeNotice").textContent="";
   if(reviewPart===3)preview();
   $("saved").textContent="Не сохранено";
 };
@@ -397,10 +444,12 @@ async function submitGrade(retry){
     if(!response.ok)throw Error();
     dirtyGrade=false;
     $("saved").textContent=retry?" В очереди на проверку":" Сохранено";
+    // Remember the acknowledged action across a failed /state read. Only a
+    // fresh, matching revision can advance the group, never another POST.
+    awaitingSync.set(current,retry?"retry":"grade");
     await refresh(current.id);
     // A confirmed write followed by a failed read must not reuse an old gradeRev.
     if(item===current && sessionActive){
-      awaitingSync.add(current);
       deskWorkKey="";
       show(current.id);
     }
@@ -1141,7 +1190,6 @@ function view(page,id,record=true){
   $("journalTab").setAttribute("aria-pressed",String(!desk));
   if(!desk){
     item=null;reviewTarget=id??null;
-    workOrder=[];
     returnId=id??null;
     listPosition=0;
     setJournalScreen(false);
@@ -1286,6 +1334,7 @@ function display(data){
       }else{
         const label=workName(item,workNames());
         if($("reviewStudent").textContent!==label)$("reviewStudent").textContent=label;
+        if(!awaitingSync.has(item) && progressKey!==journalKey())updateGroupProgress(true);
         if(!dirtyGrade && (awaitingSync.has(item) || (!item.manual && (owner.graded || (!item.auto && !owner.checking)))))refresh(item.id,true);
       }
     }else if(!dirtyGrade && deskWorkKey!==journalKey())refresh(reviewTarget,true);

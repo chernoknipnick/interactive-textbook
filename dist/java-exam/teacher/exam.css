@@ -148,7 +148,24 @@ input:not([type=checkbox]){width:100%;border:1px solid var(--line);border-radius
 .work-tag.pending{color:var(--accent);background:var(--tint)}
 .work-tag.attention{color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--card))}
 .work-tag.manual{color:var(--good);background:color-mix(in srgb,var(--good) 10%,var(--card))}
-.review-header{border-left:4px solid var(--accent);overflow-wrap:anywhere}
+.review-header{display:grid;grid-template-columns:minmax(0,1fr) minmax(244px,30%);align-items:center;gap:12px 20px;border-left:4px solid var(--accent);overflow-wrap:anywhere}
+.review-header:has(#groupProgress[hidden]){grid-template-columns:1fr}
+#journal #reviewStudent{margin:0!important;font-size:clamp(20px,2.4vw,25px)!important}
+#journal .review-header #heading{margin:8px 0 0!important;font-size:17px!important}
+#gradeNotice:not(:empty){border-radius:8px;color:var(--good);background:color-mix(in srgb,var(--good) 9%,var(--card));font-weight:600;overflow-wrap:anywhere;padding:8px 14px;margin:0 0 10px}
+#groupProgress{padding:12px 14px;background:var(--tint);border-radius:10px;font-size:15px}
+#groupProgress>div{display:flex;align-items:center;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;font-weight:550}
+#groupProgress strong{font-size:19px;color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap}
+#checkedBar{display:block;width:100%;height:7px;margin:7px 0 1px;accent-color:var(--accent);border:0;border-radius:6px;overflow:hidden;background:var(--line)}
+#checkedBar::-webkit-progress-bar{background:var(--line)}
+#checkedBar::-webkit-progress-value{background:var(--accent)}
+#groupProgress small{display:block;font-size:14px;color:var(--soft);line-height:1.35;margin-top:8px}
+#groupProgress #groupDone{color:var(--good);font-weight:650}
+#groupProgress:has(#groupDone:not([hidden])){--accent:var(--good);background:color-mix(in srgb,var(--good) 8%,var(--card))}
+@media(max-width:740px){
+  .review-header{grid-template-columns:1fr}
+  #groupProgress{padding:8px 12px}
+}
 .review-header h2{margin:6px 0 0;font-size:18px;font-weight:600;line-height:1.35}
 #workIdentity,#when{margin:3px 0 0;color:var(--soft);font-size:15px}
 #review #hint{color:var(--soft)}
