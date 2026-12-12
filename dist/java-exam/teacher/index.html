@@ -192,13 +192,53 @@
   </form>
 </dialog>
 <div id="journal" hidden>
-<h1>Сданные работы</h1>
-<p class="review-guidance">До сохранения преподавателем оценка предварительная. Проверьте теорию и объяснение своими словами. Совпадение терминов не гарантирует верный смысл.</p>
-<div class="bar"><button id="export" class="secondary">Скачать ответы JSON</button></div>
+<div class="journal-head">
+  <h1 id="journalTitle" tabindex="-1">Сданные работы</h1>
+  <button class="secondary" id="backToWorks" hidden>← К списку работ</button>
+  <div class="bar">
+    <button class="secondary" id="refresh">Обновить</button>
+    <button id="nextWork" hidden>Следующая работа →</button>
+  </div>
+</div>
 <p id="status" role="status"></p>
-<p>Выгрузка включает сданные ответы без логинов. Проверьте текст на личные данные перед передачей.</p>
-<div class="bar"><label for="attempts">Работа ученика</label><select id="attempts"></select><button class="secondary" id="refresh">Обновить</button></div>
-<article id="review" hidden><h2 id="heading"></h2><p id="when"></p><section><h2 id="score"></h2><p id="hint"></p><form id="grading">
+<div id="journalList">
+  <div class="work-filters">
+    <div class="work-query">
+      <label>Группа<select id="journalGroup"><option value="*">Все группы</option></select></label>
+      <label>Поиск<input id="journalSearch" type="search" placeholder="Имя, логин, номер или тема билета" autocomplete="off"></label>
+      <button class="secondary" id="clearJournal">Сбросить</button>
+    </div>
+    <div id="workStates" role="group" aria-label="Статус работы">
+      <button data-jfilter="all" aria-pressed="true">Все <b>0</b></button>
+      <button data-jfilter="pending" aria-pressed="false">К проверке <b>0</b></button>
+      <button data-jfilter="attention" aria-pressed="false">Требуют внимания <b>0</b></button>
+      <button data-jfilter="manual" aria-pressed="false">Оценены <b>0</b></button>
+      <button data-jfilter="queue" aria-pressed="false">В очереди <b>0</b></button>
+    </div>
+  </div>
+  <div class="work-count"><strong id="journalCount" role="status"></strong>
+    <span>Оценка предварительная, пока вы её не сохраните.</span>
+  </div>
+  <div class="work-table">
+    <table aria-label="Сданные экзаменационные работы" id="workTable">
+      <thead><tr><th>Студент</th><th>Группа</th><th>Билет</th><th>Статус</th><th>Баллы</th><th>Оценка</th><th aria-label="Действия"></th></tr></thead>
+      <tbody id="attempts"></tbody>
+    </table>
+    <p id="journalEmpty" hidden></p>
+  </div>
+  <details class="work-export">
+    <summary>Выгрузить ответы</summary>
+    <p>В файл войдут все сданные работы без имён из профиля и логинов, независимо от фильтров. Перед передачей проверьте ответы и комментарии на личные данные.</p>
+    <button id="export" class="secondary">Скачать все ответы в JSON</button>
+  </details>
+</div>
+<article id="review" hidden>
+<div class="review-header">
+  <h1 id="reviewStudent" tabindex="-1"></h1>
+  <div id="workIdentity"></div>
+  <h2 id="heading"></h2><p id="when"></p>
+</div>
+<section><h2 id="score"></h2><p id="hint"></p><form id="grading">
 <div class="bar" id="marks"></div><label>Итоговая оценка<select id="mark"><option value="">По сумме баллов</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
 <label>Комментарий преподавателя<textarea id="comment" maxlength="2000"></textarea></label>
 <button>Сохранить оценку</button><strong id="saved" role="status"></strong></form><button id="retry" hidden>Повторить проверку</button></section>
