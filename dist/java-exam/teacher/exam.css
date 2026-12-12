@@ -179,6 +179,7 @@ dialog [role=alert]{color:var(--alert);font-weight:600}
 #scheduleBox p{font-size:15px;color:var(--soft);margin:10px 0}
 #scheduleForm{display:grid;grid-template-columns:minmax(145px,1fr) minmax(245px,1.25fr) minmax(140px,.8fr) auto;align-items:end;gap:14px;margin-top:12px}
 #scheduleBox[open]{padding:16px 20px;border-color:var(--accent)}
+#desk:has(#scheduleBox[open]):has(#launch[hidden]):has(#finish[hidden]) :is(#launchGroup,#startRules){display:none}
 #scheduleBox summary{cursor:pointer;min-height:40px;font-size:19px;font-weight:650}
 .schedule-time{font-size:15px;color:var(--soft)}
 #scheduleEnd{display:flex;align-items:center;min-height:44px;margin-top:4px;padding:8px 12px;color:var(--ink);font-weight:700;font-size:17px;border-radius:7px;background:var(--bg)}
@@ -212,6 +213,12 @@ dialog [role=alert]{color:var(--alert);font-weight:600}
   #launchGroup{margin-left:0}
 }
 @media(max-width:620px){
+  .teacher #controls{gap:4px 8px}
+  .teacher #controls button{padding:6px 9px;min-height:44px}
+  #scheduleBox[open]{padding:12px 14px}
+  #scheduleBox summary{font-size:17px}
+  #scheduleForm .schedule-time{display:flex;align-items:center;gap:12px}
+  #scheduleEnd{margin:0;min-height:36px}
   #scheduleForm,#scheduleList>div{grid-template-columns:minmax(0,1fr)}
   #launchGroup,#launchGroup select{width:100%;max-width:none;flex-wrap:wrap}
   #visibilityNote{display:block;font-size:14px}

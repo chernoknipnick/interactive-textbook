@@ -207,6 +207,10 @@ body .account-disclosure>summary{display:flex;align-items:center;gap:14px;cursor
 .staff #account-home:not([data-view="profile"],[data-view="groups-view"]) .account-profile-grid {display:none!important}
 .staff .account-profile-grid{grid-template-columns:1fr}
 .staff .page-heading{grid-column:1/-1;margin:0}
+.staff .tb-standalone-crumb{display:none}
+body.staff.account-page main{padding-top:14px;row-gap:8px}
+.staff.has-site-shell .page-heading{grid-row:1}
+.staff.account-page main .page-heading h1{font-size:clamp(25px,3vw,34px);margin:4px 0;letter-spacing:-.02em}
 .staff .dashboard-top{margin:0 0 12px}
 .staff .dashboard-actions button{background:transparent}
 .staff #account-home{display:flex;flex-direction:column;min-width:0}
@@ -237,6 +241,9 @@ body .account-disclosure>summary{display:flex;align-items:center;gap:14px;cursor
 .staff .group-card .admin-table-wrap{margin-top:16px}
 .staff #account-home a:focus-visible,.staff .group-card summary:focus-visible{outline:3px solid var(--tb-focus);outline-offset:3px}
 @media(max-width:760px){
+  .staff .dashboard-top #role{display:none}
+  .staff .dashboard-actions{width:100%;justify-content:space-between}
+  .staff .dashboard-actions button{min-height:44px;padding:5px 10px}
   .staff .staff-actions,.staff #staff-exam{grid-template-columns:1fr}
   .staff .staff-actions{gap:10px}
   .staff .staff-actions a{padding:14px 16px}

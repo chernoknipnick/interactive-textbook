@@ -29,7 +29,7 @@
       <h1>Экзамен по Java</h1>
       <p id="phase" role="status">Получаем состояние экзамена…</p>
     </div>
-    <label id="launchGroup" hidden>Учебная группа</label>
+    <label id="launchGroup" hidden>Группа в пульте</label>
     <button id="launch" disabled>
       <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path fill="currentColor" d="M4 2v14l12-7z"/></svg>
       Начать экзамен
@@ -40,7 +40,7 @@
   <details id="scheduleBox">
     <summary>Создать экзамен · расписание групп <span id="scheduleCount"></span></summary>
     <form id="scheduleForm">
-      <label>Группа<input id="scheduleGroup" list="knownGroups" placeholder="Например, КСП 242" required maxlength="40" autocomplete="off"></label>
+      <label>Группа для экзамена<input id="scheduleGroup" list="knownGroups" placeholder="Например, КСП 242" required maxlength="40" autocomplete="off"></label>
       <label>Начало · МСК<input id="scheduleStart" type="datetime-local" required max="9999-12-30T23:59"></label>
       <div class="schedule-time">Выдача до <output id="scheduleEnd" for="scheduleStart">+90 мин</output></div>
       <button id="scheduleSave">Создать экзамен</button>

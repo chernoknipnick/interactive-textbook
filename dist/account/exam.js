@@ -60,6 +60,7 @@
     }
     authorized = false;
     enter.hidden = true;
+    el("exam-receipt").hidden = !(pages && data.completed === true && data.admitted === true && data.admin === false);
     el("exam-admin").hidden = !(pages && data.admin === true);
     el("exam-repeat").hidden = Boolean(data.admin || data.inProgress || data.opened || data.closed || (endpoint && !data.login));
     check.hidden = !endpoint;
@@ -70,7 +71,8 @@
     if (pages && info.admin === true) {
       update("Управление экзаменом", "Преподаватель", "Открой пульт, чтобы проверить состав группы и управлять экзаменом.",info);
     } else if (info.closed) {
-      update("Экзамен завершён", "Приём работ закрыт", "Уточни результат у преподавателя.", info);
+      update("Экзамен завершён", info.completed ? "Работа принята" : "Приём работ закрыт",
+        info.completed ? "Можно посмотреть подтверждение сдачи. Оценку уточни у преподавателя." : "Уточни результат у преподавателя.", info);
     } else if (info.admitted !== true) {
       update("Ожидаем подтверждения", "Пока нет допуска",
         info.login ? "Покажи преподавателю логин на экзамене и проверь допуск ещё раз." :
