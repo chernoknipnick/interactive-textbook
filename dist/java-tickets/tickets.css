@@ -1,0 +1,42 @@
+body.java-tickets{--rust:#99430a;--tint:#fff0df;--blue:#174eae}
+html[data-theme=dark] body.java-tickets{--rust:#ffbf91;--tint:#3e2e24;--blue:#b2d1ff}
+#tickets,#tickets *{box-sizing:border-box}
+#tickets{color:var(--tb-ink);width:min(930px,100%);margin:0 auto;padding:24px clamp(15px,4vw,36px) 65px;font:17px/1.55 "Segoe UI",Arial,sans-serif;scroll-margin-top:80px}
+#tickets a{color:var(--blue);text-decoration:none;font-weight:600}
+#tickets a:hover,#tickets button:hover{text-decoration:underline;text-underline-offset:4px}
+#tickets :focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+#tickets .crumbs{font-size:15px;color:var(--tb-muted);margin:0 0 24px}
+#tickets .crumbs span{margin:0 6px}
+#tickets .intro p{max-width:730px;margin:6px 0 14px;font-size:17px;color:var(--tb-muted)}
+#tickets .intro .kicker{color:var(--rust);font-size:13px;font-weight:700;letter-spacing:1.1px;margin:0 0 6px}
+#tickets h1{font-size:clamp(32px,5vw,45px);line-height:1.14;margin:0 0 12px;color:var(--tb-ink);font-weight:750}
+#tickets .resources,#tickets .ticket-tools,#tickets footer{display:flex;align-items:center;flex-wrap:wrap;gap:12px 24px}
+#tickets .resources{margin:18px 0 24px}
+#tickets .download{display:inline-block;background:var(--rust);color:var(--tb-panel);font-size:16px;padding:11px 17px;border-radius:8px}
+#tickets .start-link{font-size:16px}
+#tickets .filter label{display:block;color:var(--tb-ink);font-size:16px;margin-bottom:6px;font-weight:600}
+#tickets .search{display:flex;border:1px solid var(--tb-line);border-radius:10px;background:var(--tb-panel);align-items:center}
+#tickets input{color:var(--tb-ink);background:none;width:100%;min-width:0;margin:0;border:none;font:inherit;font-size:16px;padding:13px 15px}
+#tickets input::placeholder{color:var(--tb-muted)}
+#tickets button{cursor:pointer;border:none;background:none;color:var(--blue);font:600 16px "Segoe UI",sans-serif;padding:9px 0}
+#tickets #clear{padding-right:14px}
+#tickets .ticket-tools,#tickets footer{justify-content:space-between;font-size:15px;color:var(--tb-muted);margin:7px 0}
+#tickets .ticket{margin:0 0 10px;padding:0;border-radius:12px;border:1px solid var(--tb-line);background:var(--tb-panel);overflow:hidden;scroll-margin-top:calc(var(--tb-header-height,52px) + 22px)}
+#tickets .ticket[open]{border-color:var(--rust)}
+#tickets .ticket summary{list-style:none;display:grid;grid-template-columns:40px minmax(0,1fr) 12px;gap:16px;align-items:center;cursor:pointer;padding:15px 22px 15px 16px;color:var(--tb-ink);font-size:18px;font-weight:650;line-height:1.35}
+#tickets .ticket summary:focus-visible{outline-offset:-4px}
+#tickets summary::-webkit-details-marker{display:none}
+#tickets summary:hover{background:var(--tb-bg)}
+#tickets .number{padding:7px 0;text-align:center;border-radius:7px;background:var(--tint);color:var(--rust);font-size:16px;font-variant-numeric:tabular-nums}
+#tickets .chevron{width:9px;height:9px;border-bottom:2px solid currentColor;border-right:2px solid currentColor;transform:rotate(45deg);margin-bottom:4px}
+#tickets details[open] .chevron{transform:rotate(225deg);margin-bottom:-4px}
+#tickets .inside{padding:0 25px 20px;overflow-wrap:anywhere;border-top:1px solid var(--tb-line)}
+#tickets h2{color:var(--tb-ink);font-size:19px;line-height:1.35;margin:19px 0 7px;display:flex;align-items:baseline;gap:5px 16px;justify-content:space-between;flex-wrap:wrap}
+#tickets small{color:var(--rust);font-size:14px;font-weight:600}
+#tickets p{margin:5px 0 14px}
+#tickets pre{padding:16px 18px;border-radius:8px;background:#192a3d;color:#eef6fa;max-width:100%;overflow:auto;line-height:1.5;tab-size:4}
+#tickets code{font:15px/1.45 Consolas,monospace;background:transparent;color:inherit;padding:0;white-space:pre}
+#tickets footer{margin-top:24px}
+#tickets .permalink{font-size:15px}
+@media(max-width:570px){#tickets .ticket summary{gap:10px;grid-template-columns:34px minmax(0,1fr) 10px;font-size:16px;padding:13px 16px 13px 10px}#tickets .inside{padding:0 13px 15px}#tickets h2{font-size:17px}#tickets .resources{margin:14px 0}#tickets pre{padding:12px}#tickets input{font-size:16px}}
+@media print{body.java-tickets{padding:0!important}#tickets .resources,#tickets .filter,#tickets .crumbs,#tickets .permalink,#tickets footer{display:none}#tickets .ticket{break-inside:avoid}#tickets pre{white-space:pre-wrap}}

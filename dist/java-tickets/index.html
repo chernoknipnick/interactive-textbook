@@ -1,0 +1,903 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Экзаменационные билеты по Java · Учебник</title>
+<link rel="stylesheet" href="tickets.css">
+<script defer src="tickets.js"></script>
+</head>
+<body class="java-tickets">
+<main id="tickets">
+<nav id="app-breadcrumb" class="crumbs" aria-label="Путь к билетам"><a href="../#library">Главная</a> <span> / </span> <a href="../#java">Java</a> <span> / </span> Билеты</nav>
+<div class="intro">
+<p class="kicker">JAVA &nbsp; / &nbsp; ПОДГОТОВКА К ЭКЗАМЕНУ</p>
+<h1>Билеты по Java</h1>
+<p>40 билетов. В каждом три задания на 10 баллов. Выберите тему для подготовки. Просмотр вопросов открыт без кода и не запускает таймер.</p>
+<div class="resources">
+<a class="download" href="java-40.pdf" download>Скачать 40 билетов в PDF ↓</a>
+<a class="start-link" href="../java-exam/room/#online">Вход на экзамен по коду →</a>
+</div>
+</div>
+<div class="filter" hidden>
+<label for="filter">Найти билет</label>
+<div class="search"><input id="filter" type="search" autocomplete="off" placeholder="Номер, тема или слово из задания"><button type="button" id="clear" hidden>Очистить</button></div>
+<div class="ticket-tools"><span id="ticket-counter" role="status">Все 40 билетов</span><button type="button" id="expand">Раскрыть все</button></div>
+</div>
+<div id="items">
+<details class="ticket" id="ticket-1" data-ticket="1">
+<summary><span class="number">01</span><span>Запуск Java и числовые вычисления</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">Объясните путь от файла Main.java до выполнения программы: что делают компилятор и JVM? Чем язык Java отличается от среды разработки?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    public static void main(String[] args) {
+        int a = 5, b = 2;
+        System.out.println(a / b);
+        System.out.println((double) a / b);
+        System.out.println((double) (a / b));
+    }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">Напишите static double averagePositive(int[] values): среднее только положительных элементов. Если их нет, верните 0.0. Массив не равен null, может быть пустым; элементы от −1000 до 1000, длина не больше 1000. Массив не изменять. Пример: {−2, 4, 0, 7} → 5.5. Покажите также проверку без положительных элементов.</p>
+<a class="permalink" href="#ticket-1">Ссылка на билет № 1</a>
+</div></details>
+<details class="ticket" id="ticket-2" data-ticket="2">
+<summary><span class="number">02</span><span>Типы данных и логические выражения</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">Для чего используются int, double, boolean и char? Приведите по примеру значения. Чем String отличается от перечисленных примитивных типов?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    public static void main(String[] args) {
+        int n = 0;
+        boolean first = n != 0 &amp;&amp; 12 / n &gt; 2;
+        boolean second = n == 0 || 12 / n &gt; 2;
+        System.out.println(first);
+        System.out.println(second);
+    }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">Напишите static int countInRange(int[] values, int min, int max): количество элементов в диапазоне от min до max включительно. Условия: values не null, может быть пустым; min ≤ max. Массив не изменять. Пример: {−1, 0, 5, 10, 11}, min = 0, max = 10 → 3. Проверьте пустой массив и попадание точно на границы.</p>
+<a class="permalink" href="#ticket-2">Ссылка на билет № 2</a>
+</div></details>
+<details class="ticket" id="ticket-3" data-ticket="3">
+<summary><span class="number">03</span><span>Флаги и поразрядные операции</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">Что такое битовая маска? Объясните, как проверить, установить, сбросить и переключить один флаг. Что означает ^ в Java?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    public static void main(String[] args) {
+        int flags = 1 | 2;
+        flags = flags &amp; ~2;
+        flags = flags ^ 4;
+        System.out.println(flags);
+        System.out.println((flags &amp; 1) != 0);
+        System.out.println((flags &amp; 2) != 0);
+    }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">Напишите static int countWithFlag(int[] flags, int mask): сколько элементов содержат указанный флаг. flags не null, может быть пустым; значения неотрицательные; mask содержит ровно один установленный бит и положителен. Массив не изменять. Пример: {0, 1, 2, 3, 5}, mask = 1 → 3. Проверьте отсутствие флага во всех элементах.</p>
+<a class="permalink" href="#ticket-3">Ссылка на билет № 3</a>
+</div></details>
+<details class="ticket" id="ticket-4" data-ticket="4">
+<summary><span class="number">04</span><span>Ветвления и границы условий</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">Чем отдельные if отличаются от цепочки if / else if / else? К какому if относится else? Как проверить включение обеих границ диапазона?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    public static void main(String[] args) {
+        int x = 7;
+        if (x &gt; 5) x -= 3;
+        if (x &gt; 5) x += 10;
+        else x *= 2;
+        System.out.println(x);
+    }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">Напишите static int longestPassingStreak(int[] scores): наибольшее число подряд идущих оценок от 60 баллов включительно. scores не null, может быть пустым; оценки от 0 до 100. Массив не изменять. Пример: {70, 80, 40, 60, 90, 100} → 3. Для пустого массива или отсутствия таких оценок верните 0. Проверьте оценку ровно 60.</p>
+<a class="permalink" href="#ticket-4">Ссылка на билет № 4</a>
+</div></details>
+<details class="ticket" id="ticket-5" data-ticket="5">
+<summary><span class="number">05</span><span>Циклы и управление повторением</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">Когда удобны for, while и do-while? Чем break отличается от continue? Как возникает бесконечный цикл?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    public static void main(String[] args) {
+        int sum = 0;
+        for (int i = 1; i &lt;= 6; i++) {
+            if (i == 3) continue;
+            if (i == 5) break;
+            sum += i;
+        }
+        System.out.println(sum);
+    }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">Напишите static int sumMultiples(int n, int k): сумму чисел от 1 до n включительно, которые делятся на k без остатка. Условия: 0 ≤ n ≤ 1000, 1 ≤ k ≤ 10. Используйте цикл и проверку остатка от деления. Пример: n = 10, k = 3 → 18. Покажите также n = 0 и случай, когда подходящих чисел нет.</p>
+<a class="permalink" href="#ticket-5">Ссылка на билет № 5</a>
+</div></details>
+<details class="ticket" id="ticket-6" data-ticket="6">
+<summary><span class="number">06</span><span>Массивы и последовательное изменение элементов</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">Что такое массив? Как связаны length, первый и последний индексы? Почему в обычном обходе используют i &lt; values.length, а не &lt;=?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    public static void main(String[] args) {
+        int[] a = {2, 4, 6};
+        for (int i = 1; i &lt; a.length; i++) {
+            a[i] += a[i - 1];
+        }
+        System.out.println(a[1]);
+        System.out.println(a[2]);
+    }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">Напишите static int findMinIndex(int[] values): индекс первого минимального элемента. Для пустого массива верните −1. values не null; значения могут быть отрицательными. Массив не изменять. Пример: {4, −2, −2, 7} → 1. Проверьте один элемент и пустой массив. Объясните, как сохраните первый индекс при равенстве минимумов.</p>
+<a class="permalink" href="#ticket-6">Ссылка на билет № 6</a>
+</div></details>
+<details class="ticket" id="ticket-7" data-ticket="7">
+<summary><span class="number">07</span><span>Среднее значение и соседние элементы</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">Чем сумма элементов отличается от их количества? Почему для среднего важно преобразование к double до деления? Как обработать пустой массив?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    public static void main(String[] args) {
+        int[] values = {2, 3};
+        int sum = values[0] + values[1];
+        double first = sum / values.length;
+        double second = (double) sum / values.length;
+        System.out.println(first);
+        System.out.println(second);
+    }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">Напишите static int countIncreasingPairs(int[] values): количество соседних пар, в которых правый элемент строго больше левого. values не null, может быть пустым. Массив не изменять. Пример: {1, 3, 2, 4, 4} → 2. Для массива длиной 0 или 1 верните 0. Проверьте равные соседние значения.</p>
+<a class="permalink" href="#ticket-7">Ссылка на билет № 7</a>
+</div></details>
+<details class="ticket" id="ticket-8" data-ticket="8">
+<summary><span class="number">08</span><span>Параметры, аргументы и возвращаемое значение</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">Чем параметр отличается от аргумента? Что делает return? Почему изменение параметра int внутри метода не изменяет переменную вызывающего кода?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    static int increment(int n) {
+        n++;
+        return n;
+    }
+    public static void main(String[] args) {
+        int x = 5;
+        increment(x);
+        System.out.println(x);
+        x = increment(x);
+        System.out.println(x);
+    }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">Напишите static int clamp(int value, int min, int max): значение ниже min заменить на min, выше max — на max, остальные оставить. Затем напишите static void clampAll(int[] values, int min, int max), который изменяет каждый элемент через вызов clamp. values не null, min ≤ max. Пример: {−3, 5, 12}, границы 0 и 10 → {0, 5, 10}. Проверьте пустой массив и значение точно на границе.</p>
+<a class="permalink" href="#ticket-8">Ссылка на билет № 8</a>
+</div></details>
+<details class="ticket" id="ticket-9" data-ticket="9">
+<summary><span class="number">09</span><span>Перегрузка и методы вычисления</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">Что такое перегрузка метода? По чему выбирается подходящий вариант? Можно ли перегрузить метод, изменив только тип возвращаемого значения?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    static int calculate(int x) { return x * 2; }
+    static double calculate(double x) { return x / 2; }
+    public static void main(String[] args) {
+        System.out.println(calculate(3));
+        System.out.println(calculate(3.0));
+    }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">Напишите static int sumEven(int[] values): сумму всех чётных элементов, включая отрицательные. values не null, может быть пустым; элементы от −1000 до 1000, длина не больше 1000. Массив не изменять. Пример: {−4, −3, 0, 5, 8} → 4. Проверьте отсутствие чётных элементов и пустой массив. Результат нужно вернуть, а не только вывести.</p>
+<a class="permalink" href="#ticket-9">Ссылка на билет № 9</a>
+</div></details>
+<details class="ticket" id="ticket-10" data-ticket="10">
+<summary><span class="number">10</span><span>Ссылки на массивы и создание копии</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">Что копируется при присваивании одной ссылочной переменной другой? Чем изменение элемента массива отличается от переназначения ссылки? Что означает null?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    public static void main(String[] args) {
+        int[] a = {2, 4};
+        int[] b = a;
+        b[1] = 9;
+        b = new int[]{1};
+        System.out.println(a[1]);
+        System.out.println(b[0]);
+        System.out.println(a == b);
+    }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">Напишите static int[] copyPositive(int[] values): новый массив только с положительными элементами в исходном порядке. Длина результата должна точно соответствовать их количеству. values не null, может быть пустым; исходный массив не изменять. Пример: {−1, 4, 0, 7} → новый {4, 7}. Если подходящих элементов нет, верните новый пустой массив. Объясните, почему изменение результата не изменит исходный массив.</p>
+<a class="permalink" href="#ticket-10">Ссылка на билет № 10</a>
+</div></details>
+<details class="ticket" id="ticket-11" data-ticket="11">
+<summary><span class="number">11</span><span>Массив как параметр метода</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">Как Java передаёт массив в метод? Почему метод может изменить его элементы, но переназначение параметра не заменяет переменную в main?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    static void change(int[] values) {
+        values[0] = 7;
+        values = new int[]{9};
+    }
+    public static void main(String[] args) {
+        int[] a = {1, 2};
+        change(a);
+        System.out.println(a[0]);
+        System.out.println(a[1]);
+    }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">Напишите static boolean replaceFirst(int[] values, int from, int to): заменить только первое вхождение from на to и вернуть true. Если from отсутствует, вернуть false и ничего не менять. values не null, может быть пустым. Пример: {4, 2, 4}, from = 4, to = 9 → true и {9, 2, 4}. Покажите также случай без совпадений; объясните назначение раннего return.</p>
+<a class="permalink" href="#ticket-11">Ссылка на билет № 11</a>
+</div></details>
+<details class="ticket" id="ticket-12" data-ticket="12">
+<summary><span class="number">12</span><span>Сравнение строк и отсутствие объекта</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">Чем отличаются == и equals при сравнении строк? Что означает неизменяемость String? Почему обращение к методу через null опасно?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    public static void main(String[] args) {
+        String a = new String(&quot;Java&quot;);
+        String b = new String(&quot;Java&quot;);
+        String c = a;
+        System.out.println(a == b);
+        System.out.println(a.equals(b));
+        System.out.println(a == c);
+    }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">Напишите static int countMatches(String[] names, String target): количество строк с текстом target. names не null, но может быть пустым и содержать null; target не null. Массив не изменять. Пример: {&quot;Java&quot;, null, new String(&quot;Java&quot;), &quot;SQL&quot;}, target = &quot;Java&quot; → 2. Не используйте == для сравнения текста. Покажите проверку, в которой все элементы равны null.</p>
+<a class="permalink" href="#ticket-12">Ссылка на билет № 12</a>
+</div></details>
+<details class="ticket" id="ticket-13" data-ticket="13">
+<summary><span class="number">13</span><span>Объекты, состояние и общая ссылка</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">Чем класс отличается от объекта? Что такое поле и экземплярный метод? Сколько объектов создаёт new и создаёт ли новый объект обычное присваивание ссылки?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    public static void main(String[] args) {
+        Robot a = new Robot(20), b = new Robot(5);
+        Robot alias = a;
+        System.out.println(alias.use());
+        System.out.println(a.energy);
+        System.out.println(b.energy);
+        System.out.println(a == alias);
+    }
+}
+class Robot {
+    int energy;
+    Robot(int energy) { this.energy = energy; }
+    boolean use() {
+        if (energy &lt; 10) return false;
+        energy -= 10;
+        return true;
+    }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">В классе Battery уже заданы private int charge, конструктор с зарядом от 0 до 100 и getCharge(). Напишите boolean use(int amount): при достаточном заряде вычесть amount и вернуть true, иначе вернуть false без изменения. Напишите void recharge(int amount): увеличить заряд, ограничив результат значением 100. Для обоих методов amount от 1 до 100. Покажите расход ровно всего заряда, отказ при нехватке и пополнение с ограничением.</p>
+<a class="permalink" href="#ticket-13">Ссылка на билет № 13</a>
+</div></details>
+<details class="ticket" id="ticket-14" data-ticket="14">
+<summary><span class="number">14</span><span>Конструкторы и this</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">Для чего нужен конструктор и чем он отличается от обычного метода? Что означают this.value и вызов this(...) в конструкторе?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    public static void main(String[] args) {
+        Box a = new Box();
+        Box b = new Box(7);
+        System.out.println(a.value);
+        System.out.println(b.value);
+    }
+}
+class Box {
+    int value;
+    Box() { this(5); }
+    Box(int value) { this.value = value; }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">Напишите класс Counter: закрытое поле int value, конструктор Counter(int start), геттер getValue() и boolean addOne(). Допустимый диапазон value: от 0 до 100. Конструктор отвергает start вне диапазона через IllegalArgumentException. addOne увеличивает value на 1 и возвращает true; при value = 100 возвращает false без изменения. Покажите поведение при start = 99 и объясните случай start = −1.</p>
+<a class="permalink" href="#ticket-14">Ссылка на билет № 14</a>
+</div></details>
+<details class="ticket" id="ticket-15" data-ticket="15">
+<summary><span class="number">15</span><span>Инкапсуляция и допустимое состояние</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">Что такое инкапсуляция и инвариант объекта? Почему private недостаточно без проверок? Обязательно ли каждому полю нужен публичный сеттер?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    public static void main(String[] args) {
+        Wallet w = new Wallet();
+        System.out.println(w.spend(25));
+        System.out.println(w.getBalance());
+        System.out.println(w.spend(5));
+        System.out.println(w.getBalance());
+    }
+}
+class Wallet {
+    private int balance = 20;
+    int getBalance() { return balance; }
+    boolean spend(int amount) {
+        if (amount &lt;= 0 || amount &gt; balance) return false;
+        balance -= amount;
+        return true;
+    }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">Напишите класс Wallet: private int balance, конструктор Wallet(int start), getBalance() и boolean spend(int amount). Начальный баланс от 0 до 10000, иначе IllegalArgumentException. spend возвращает false без изменения при amount ≤ 0 или нехватке средств; иначе вычитает amount и возвращает true. Покажите старт 20, отказ на 25, отказ на 0 и успешный расход 5. Прямой доступ к полю извне закройте.</p>
+<a class="permalink" href="#ticket-15">Ссылка на билет № 15</a>
+</div></details>
+<details class="ticket" id="ticket-16" data-ticket="16">
+<summary><span class="number">16</span><span>Общее поле класса и личное поле объекта</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">Чем static-поле отличается от экземплярного поля? Почему заряд каждого телефона не следует делать static? Что означает static final у числовой константы?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    public static void main(String[] args) {
+        Unit a = new Unit(10), b = new Unit(20);
+        Unit alias = a;
+        System.out.println(Unit.created);
+        alias.level = 99;
+        System.out.println(a.level);
+        System.out.println(b.level);
+    }
+}
+class Unit {
+    static int created = 0;
+    int level;
+    Unit(int level) { this.level = level; created++; }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">Напишите класс Ticket: private int number и private static int created, изначально 0. Конструктор без параметров увеличивает created на 1 и присваивает это значение number. Добавьте getNumber() и static getCreatedCount(). После создания двух билетов их номера 1 и 2, общий счётчик 2. Покажите, что присваивание второй ссылки на первый билет счётчик не изменяет. Считаем, что класс используется в новом запуске программы.</p>
+<a class="permalink" href="#ticket-16">Ссылка на билет № 16</a>
+</div></details>
+<details class="ticket" id="ticket-17" data-ticket="17">
+<summary><span class="number">17</span><span>Счётчик действий и счётчик созданий</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">Где следует увеличивать счётчик успешно созданных объектов? Почему его не надо увеличивать при копировании ссылки или неудачной проверке параметров конструктора?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    public static void main(String[] args) {
+        Counter a = new Counter(), b = new Counter();
+        a.next();
+        b.next();
+        a.next();
+        System.out.println(a.value);
+        System.out.println(b.value);
+        System.out.println(Counter.calls);
+    }
+}
+class Counter {
+    int value = 0;
+    static int calls = 0;
+    void next() { value++; calls++; }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">В классе Device уже объявлены private int level и private static int created = 0; геттеры заданы. Напишите Device(int start): допустимы только 0…100, иначе IllegalArgumentException. При успехе сохраните уровень и увеличьте created ровно один раз. Покажите два успешных создания и копирование ссылки. Объясните, почему попытка new Device(−1) не должна увеличить счётчик; обработчик исключения писать не требуется.</p>
+<a class="permalink" href="#ticket-17">Ссылка на билет № 17</a>
+</div></details>
+<details class="ticket" id="ticket-18" data-ticket="18">
+<summary><span class="number">18</span><span>Массив объектов и поиск максимума</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">Чем массив ссылок на объекты отличается от набора новых объектов? Что возвращает метод, который нашёл объект с максимальным уровнем: копию или ссылку? Как это влияет на дальнейшие изменения?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    public static void main(String[] args) {
+        Item a = new Item(4), b = new Item(9);
+        Item[] items = {a, b};
+        Item best = items[1];
+        best.value--;
+        System.out.println(items[1].value);
+        System.out.println(best == b);
+        System.out.println(a.value);
+    }
+}
+class Item {
+    int value;
+    Item(int value) { this.value = value; }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">Класс Device имеет int getLevel(). Напишите static Device findMax(Device[] items), возвращающий ссылку на первый объект с максимальным уровнем. Массив не null, не пустой, все элементы не null; уровни 0…100. Новых Device не создавать, массив и объекты не менять. Пример уровней: {4, 9, 9} → ссылка на второй элемент. Покажите проверку идентичности через == и случай одного элемента.</p>
+<a class="permalink" href="#ticket-18">Ссылка на билет № 18</a>
+</div></details>
+<details class="ticket" id="ticket-19" data-ticket="19">
+<summary><span class="number">19</span><span>Идеи ООП и обработка объектов</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">Кратко объясните инкапсуляцию, абстракцию, наследование и полиморфизм. Приведите понятный пример: устройство и два вида устройств. Какую задачу решает каждая идея?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    public static void main(String[] args) {
+        Device device = new Phone();
+        device.work();
+    }
+}
+class Device {
+    void work() { System.out.println(&quot;device&quot;); }
+}
+class Phone extends Device {
+    @Override
+    void work() { System.out.println(&quot;phone&quot;); }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">Класс Device имеет boolean use(): при уровне меньше 10 возвращает false без изменения, иначе уменьшает уровень на 10 и возвращает true. Есть getLevel(). Напишите static int performAll(Device[] items): вызвать use ровно один раз для каждого элемента и вернуть число успешных действий. Массив не null, может быть пустым; элементы не null и ссылаются на разные объекты. Пример уровней: {0, 9, 10, 30} → результат 2 и уровни {0, 9, 0, 20}. Покажите пустой массив.</p>
+<a class="permalink" href="#ticket-19">Ссылка на билет № 19</a>
+</div></details>
+<details class="ticket" id="ticket-20" data-ticket="20">
+<summary><span class="number">20</span><span>Разделение вычислений и изменения состояния</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">Зачем разделять методы чтения, вычисления и изменения состояния? Какие из printAll, sumLevel, findMax, performAll и refillLow должны менять объекты в итоговой практической работе? Почему?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    static int findMax(int[] a) {
+        int max = a[0];
+        for (int i = 1; i &lt; a.length; i++) {
+            if (a[i] &gt; max) max = a[i];
+        }
+        return max;
+    }
+    public static void main(String[] args) {
+        int[] values = {-8, -3, -5};
+        System.out.println(findMax(values));
+        System.out.println(values[0]);
+    }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">Класс Device имеет getLevel() и void refill(): прибавляет 20, ограничивая уровень значением 100. Напишите static int refillLow(Device[] items, int threshold): для каждого объекта один раз проверить уровень; если он строго меньше threshold, вызвать refill один раз. Вернуть число пополненных объектов. Массив не null, может быть пустым; элементы не null, объекты разные; threshold от 0 до 100. Пример: уровни {0, 19, 20, 90}, threshold = 20 → 2 и {20, 39, 20, 90}. Проверьте threshold = 0.</p>
+<a class="permalink" href="#ticket-20">Ссылка на билет № 20</a>
+</div></details>
+<details class="ticket" id="ticket-21" data-ticket="21">
+<summary><span class="number">21</span><span>Вычисление выражений и порядок операций</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">Как Java вычисляет выражение с умножением и сложением? Что меняют скобки?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    public static void main(String[] args) {
+        int price = 3;
+        int total = 2 + price * 4;
+        price = 5;
+        System.out.println(total);
+        System.out.println((2 + price) * 4);
+    }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">Напишите static int basket(int[] prices, int fee). Сложите цены и добавьте стоимость доставки fee один раз, только если в корзине есть товар. Цены и доставка неотрицательны, сумма помещается в int. Проверьте корзину с ценами 10 и 20 при доставке 5 и пустую корзину.</p>
+<a class="permalink" href="#ticket-21">Ссылка на билет № 21</a>
+</div></details>
+<details class="ticket" id="ticket-22" data-ticket="22">
+<summary><span class="number">22</span><span>Остаток и разряды числа</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">Как с помощью / и % отделить последнюю цифру неотрицательного целого числа?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    public static void main(String[] args) {
+        int n = 407;
+        System.out.println(n % 10);
+        n /= 10;
+        System.out.println(n % 10);
+    }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">Напишите static int digitSum(int n) для неотрицательного int. Верните сумму десятичных цифр числа. Проверьте 407 и 0.</p>
+<a class="permalink" href="#ticket-22">Ссылка на билет № 22</a>
+</div></details>
+<details class="ticket" id="ticket-23" data-ticket="23">
+<summary><span class="number">23</span><span>Порядок сложения строк</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">Как оператор + работает для двух чисел и для строки с числом?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    public static void main(String[] args) {
+        System.out.println(&quot;R&quot; + 2 + 3);
+        System.out.println(2 + 3 + &quot;R&quot;);
+    }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">Напишите static String joinIds(int[] ids). Соедините номера запятыми без пробелов. Для пустого массива верните пустую строку. Примеры для проверки — {3, 10, 4} и {}.</p>
+<a class="permalink" href="#ticket-23">Ссылка на билет № 23</a>
+</div></details>
+<details class="ticket" id="ticket-24" data-ticket="24">
+<summary><span class="number">24</span><span>Сдвиг и номер бита</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">Как получить маску одного бита по его номеру от 0 до 7? Где находится бит с номером 0?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    public static void main(String[] args) {
+        int value = 5;
+        System.out.println(value &lt;&lt; 1);
+        System.out.println((value &gt;&gt; 2) &amp; 1);
+    }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">Напишите static int bitCount8(int value). Для числа от 0 до 255 проверьте восемь битов и верните число единиц. Проверьте 5 и 255.</p>
+<a class="permalink" href="#ticket-24">Ссылка на билет № 24</a>
+</div></details>
+<details class="ticket" id="ticket-25" data-ticket="25">
+<summary><span class="number">25</span><span>Цикл с постусловием</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">В какой момент do-while проверяет условие? Когда важно выполнить тело хотя бы один раз?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    public static void main(String[] args) {
+        int x = 0;
+        int count = 0;
+        do {
+            count++;
+            x /= 10;
+        } while (x &gt; 0);
+        System.out.println(count);
+    }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">Напишите static int digits(int n), который с помощью do-while считает десятичные цифры неотрицательного int. Проверьте 0, 9 и 100.</p>
+<a class="permalink" href="#ticket-25">Ссылка на билет № 25</a>
+</div></details>
+<details class="ticket" id="ticket-26" data-ticket="26">
+<summary><span class="number">26</span><span>Поиск и досрочный выход</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">Когда при поиске можно завершить метод сразу? Чем return внутри цикла отличается от break?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    public static void main(String[] args) {
+        int[] a = {3, 8, 8};
+        int i = 0;
+        while (i &lt; a.length &amp;&amp; a[i] != 8) i++;
+        System.out.println(i);
+        System.out.println(a.length - i);
+    }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">Напишите static int lastIndex(int[] a, int target). Верните индекс последнего вхождения target или −1, если совпадений нет. Массив может быть пустым. Покажите поиск 8 в {3, 8, 8} и поиск отсутствующего значения.</p>
+<a class="permalink" href="#ticket-26">Ссылка на билет № 26</a>
+</div></details>
+<details class="ticket" id="ticket-27" data-ticket="27">
+<summary><span class="number">27</span><span>Вложенные циклы и пары</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">Сколько раз внутренний цикл запускается заново? Что означает начальное значение j = i + 1 при переборе пар индексов?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    public static void main(String[] args) {
+        int pairs = 0;
+        for (int i = 0; i &lt; 3; i++) {
+            for (int j = i + 1; j &lt; 3; j++) pairs++;
+        }
+        System.out.println(pairs);
+    }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">Напишите static int equalPairs(int[] a). Посчитайте пары позиций i &lt; j, в которых значения равны. Длина массива до 100. Проверьте {4, 4, 4} и {1, 2}.</p>
+<a class="permalink" href="#ticket-27">Ссылка на билет № 27</a>
+</div></details>
+<details class="ticket" id="ticket-28" data-ticket="28">
+<summary><span class="number">28</span><span>Обмен элементов на месте</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">Для чего при обмене двух значений нужна временная переменная?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    public static void main(String[] args) {
+        int[] a = {3, 7};
+        a[0] = a[1];
+        a[1] = a[0];
+        System.out.println(a[0] + &quot; &quot; + a[1]);
+    }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">Напишите static void reverse(int[] a). Разверните исходный массив без второго массива. Проверьте {2, 5, 9} и пустой массив.</p>
+<a class="permalink" href="#ticket-28">Ссылка на билет № 28</a>
+</div></details>
+<details class="ticket" id="ticket-29" data-ticket="29">
+<summary><span class="number">29</span><span>Обход for-each</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">Что получает переменная цикла for-each при обходе массива int? Как изменить сам элемент?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    public static void main(String[] args) {
+        int[] a = {3, 5};
+        for (int x : a) x = 0;
+        System.out.println(a[0] + a[1]);
+    }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">Напишите static int clearNegative(int[] a). Замените каждое отрицательное число нулём и верните количество замен. Проверьте {−2, 0, −1} и {0, 5}.</p>
+<a class="permalink" href="#ticket-29">Ссылка на билет № 29</a>
+</div></details>
+<details class="ticket" id="ticket-30" data-ticket="30">
+<summary><span class="number">30</span><span>Два массива и соответствие индексов</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">Как хранить связанные данные в двух массивах? Какое условие позволит обойти их одним индексом?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    public static void main(String[] args) {
+        int[] prices = {5, 2};
+        int[] quantities = {3, 4};
+        int total = 0;
+        for (int i = 0; i &lt; prices.length; i++) {
+            total += prices[i] * quantities[i];
+        }
+        System.out.println(total);
+    }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">Напишите static int bestRow(int[] prices, int[] quantities). Верните индекс позиции с наибольшей стоимостью price × quantity. При равенстве выберите первую, для пустых массивов верните −1. Длины совпадают, значения от 0 до 100. Проверьте равенство стоимостей.</p>
+<a class="permalink" href="#ticket-30">Ссылка на билет № 30</a>
+</div></details>
+<details class="ticket" id="ticket-31" data-ticket="31">
+<summary><span class="number">31</span><span>Пустой массив и безопасная проверка</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">Чем null отличается от массива длины 0? Как безопасно проверить, есть ли первый элемент?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    public static void main(String[] args) {
+        int[] a = null;
+        System.out.println(a != null &amp;&amp; a.length &gt; 0);
+        a = new int[1];
+        System.out.println(a[0]);
+    }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">Напишите static int firstPositiveOr(int[] values, int fallback). Верните первое положительное число. Если массив равен null, пуст или не содержит положительных чисел, верните fallback. Проверьте null и массив {0, −3, 7, 9}.</p>
+<a class="permalink" href="#ticket-31">Ссылка на билет № 31</a>
+</div></details>
+<details class="ticket" id="ticket-32" data-ticket="32">
+<summary><span class="number">32</span><span>Копирование части массива</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">Чем новый массив той же длины отличается от второй ссылки на исходный массив?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    public static void main(String[] args) {
+        int[] a = {4, 6};
+        int[] b = new int[a.length];
+        b[1] = a[1];
+        a[1] = 9;
+        System.out.println(b[0] + &quot; &quot; + b[1]);
+    }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">Напишите static int[] suffix(int[] a, int start). Верните новый массив от индекса start до конца. Условие 0 ≤ start ≤ a.length. Для {3, 5, 8} и start = 1 ожидается {5, 8}. Проверьте также start = a.length и независимость результата.</p>
+<a class="permalink" href="#ticket-32">Ссылка на билет № 32</a>
+</div></details>
+<details class="ticket" id="ticket-33" data-ticket="33">
+<summary><span class="number">33</span><span>Поле и одноимённый параметр</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">Как отличить параметр от поля, если у них совпадают имена? Что означает this в экземплярном методе?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    public static void main(String[] args) {
+        Meter m = new Meter();
+        m.set(8);
+        System.out.println(m.level);
+    }
+}
+class Meter {
+    int level = 2;
+    void set(int level) { level = level; }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">Напишите класс Meter с закрытым полем level, изначально 0, геттером getLevel() и методом boolean set(int level). Уровни 0…10 допустимы. При успехе сохраните уровень и верните true, при отказе сохраните прежнее состояние и верните false. Проверьте 10 и 11.</p>
+<a class="permalink" href="#ticket-33">Ссылка на билет № 33</a>
+</div></details>
+<details class="ticket" id="ticket-34" data-ticket="34">
+<summary><span class="number">34</span><span>Повторная ссылка в массиве</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">Могут ли две ячейки массива ссылаться на один объект? Сколько раз сработает действие при обходе обеих ячеек?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    public static void main(String[] args) {
+        Lamp lamp = new Lamp();
+        Lamp[] lamps = {lamp, lamp};
+        for (Lamp x : lamps) x.toggle();
+        System.out.println(lamp.on);
+    }
+}
+class Lamp {
+    boolean on;
+    void toggle() { on = !on; }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">Напишите static int countSame(Lamp[] lamps, Lamp target). Сколько ячеек ссылаются именно на target? Массив существует, может содержать null, target всегда задан. Две разные лампы могут иметь одинаковое состояние. Класс Lamp уже объявлен.</p>
+<a class="permalink" href="#ticket-34">Ссылка на билет № 34</a>
+</div></details>
+<details class="ticket" id="ticket-35" data-ticket="35">
+<summary><span class="number">35</span><span>Перегруженные конструкторы</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">Чем удобны два конструктора одного класса? Как выполнить общую инициализацию в одном месте?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    public static void main(String[] args) {
+        Timer a = new Timer(), b = new Timer(2);
+        System.out.println(a.seconds + b.seconds);
+    }
+}
+class Timer {
+    int seconds;
+    Timer() { this(10); }
+    Timer(int seconds) { this.seconds = seconds; }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">Напишите класс Timer с закрытым полем seconds. Timer() запускает таймер с 10 секунд через делегирование. Timer(int seconds) принимает любое неотрицательное число и отвергает отрицательное через IllegalArgumentException. Метод int tick() уменьшает остаток на 1, пока он положительный, и возвращает остаток. Проверьте запуск по умолчанию и старт с 1.</p>
+<a class="permalink" href="#ticket-35">Ссылка на билет № 35</a>
+</div></details>
+<details class="ticket" id="ticket-36" data-ticket="36">
+<summary><span class="number">36</span><span>Константа и изменяемый объект</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">Что ограничивает final у переменной типа int[]? Какие действия по-прежнему доступны?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    public static void main(String[] args) {
+        final int[] a = {4, 5};
+        int[] b = a;
+        b[1] = 8;
+        System.out.println(a[1]);
+    }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">Напишите класс Box с private final int[] slots длиной 3, изначально заполненным нулями. Метод boolean put(int index, int value) записывает значение и возвращает true при допустимом индексе, иначе возвращает false. Метод int get(int index) читает по заведомо допустимому индексу. Проверьте запись по индексу 2 и отказ при индексе 3.</p>
+<a class="permalink" href="#ticket-36">Ссылка на билет № 36</a>
+</div></details>
+<details class="ticket" id="ticket-37" data-ticket="37">
+<summary><span class="number">37</span><span>Статический метод с параметром-объектом</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">Почему в статическом методе нет this? Как такой метод может вызвать действие конкретного объекта?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    static int twice(Gauge g) { return g.level * 2; }
+    public static void main(String[] args) {
+        Gauge a = new Gauge(4);
+        System.out.println(twice(a));
+        System.out.println(a.level);
+    }
+}
+class Gauge {
+    int level;
+    Gauge(int level) { this.level = level; }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">У класса Gauge есть int getLevel(). Напишите static boolean allReady(Gauge[] items, int min). Верните true, если уровень каждого прибора не меньше min. Для пустого массива примите результат true. Все объекты заданы. Проверьте уровень точно на пороге и один прибор ниже порога.</p>
+<a class="permalink" href="#ticket-37">Ссылка на билет № 37</a>
+</div></details>
+<details class="ticket" id="ticket-38" data-ticket="38">
+<summary><span class="number">38</span><span>Переопределение и вызов общего метода</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">Как определить, какая версия экземплярного метода выполнится при вызове через переменную родительского типа?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    public static void main(String[] args) {
+        Signal[] signals = {new Signal(), new Bell()};
+        for (Signal s : signals) System.out.println(s.cost());
+    }
+}
+class Signal { int cost() { return 1; } }
+class Bell extends Signal {
+    @Override int cost() { return 3; }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">Напишите static int totalCost(Signal[] items, int limit). Каждый объект имеет метод int cost(), возвращающий число от 0 до 100. Сложите только стоимости не выше limit. Объекты заданы, длина массива до 100. Проверьте набор из обычного сигнала стоимостью 1 и звонка стоимостью 3 при limit = 2 и 3.</p>
+<a class="permalink" href="#ticket-38">Ссылка на билет № 38</a>
+</div></details>
+<details class="ticket" id="ticket-39" data-ticket="39">
+<summary><span class="number">39</span><span>Взаимодействие двух объектов</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">Как экземплярный метод различает объект, у которого его вызвали, и другой объект, переданный параметром?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    public static void main(String[] args) {
+        Cell a = new Cell(2), b = new Cell(7);
+        a.copyFrom(b);
+        b.value++;
+        System.out.println(a.value + &quot; &quot; + b.value);
+    }
+}
+class Cell {
+    int value;
+    Cell(int value) { this.value = value; }
+    void copyFrom(Cell other) { value = other.value; }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">У класса Cell есть закрытое поле int value от 0 до 100. Напишите экземплярный метод boolean giveOne(Cell other). Передайте одну единицу другому объекту. При пустом источнике, полном получателе или передаче самому себе верните false и сохраните оба значения. other задан. Покажите удачу и отказ.</p>
+<a class="permalink" href="#ticket-39">Ссылка на билет № 39</a>
+</div></details>
+<details class="ticket" id="ticket-40" data-ticket="40">
+<summary><span class="number">40</span><span>Выбор объекта по двум условиям</span><span class="chevron" aria-hidden="true"></span></summary>
+<div class="inside">
+<h2>1. Теория <small>2 балла</small></h2>
+<p class="theory">Как совместить фильтрацию объектов и поиск лучшего? Что можно вернуть, если ни один объект не прошёл фильтр?</p>
+<h2>2. Разбор программы <small>3 балла</small></h2>
+<p>Запишите точный вывод с переносами строк. Объясните, как программа получила этот результат.</p>
+<pre tabindex="0"><code>public class Main {
+    public static void main(String[] args) {
+        int best = -1;
+        int[] levels = {3, 9, 7};
+        for (int i = 0; i &lt; levels.length; i++) {
+            if (levels[i] &lt;= 8 &amp;&amp; (best &lt; 0 || levels[i] &gt; levels[best]))
+                best = i;
+        }
+        System.out.println(best);
+    }
+}</code></pre>
+<h2>3. Программирование <small>5 баллов</small></h2>
+<p class="task">У класса Player есть int score(). Напишите static Player bestWithin(Player[] team, int limit). Верните первого игрока с наибольшим результатом среди тех, кто набрал не больше limit. Если таких нет, верните null. Все элементы заданы. Проверьте равенство результатов и отсутствие кандидатов.</p>
+<a class="permalink" href="#ticket-40">Ссылка на билет № 40</a>
+</div></details>
+</div>
+<p id="none" hidden>Совпадений нет. Проверьте номер от 1 до 40 или введите часть названия.</p>
+<footer><a href="../#java">← К материалам Java</a><a href="#tickets">К началу ↑</a></footer>
+</main></body></html>

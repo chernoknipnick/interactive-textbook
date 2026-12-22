@@ -93,6 +93,11 @@ def build_search_index(output):
     for page in sorted(output.rglob("*.html")):
         rel=page.relative_to(output).as_posix()
         if rel.startswith("demo/") or rel in {"index.html","404.html","it/index.html","account/index.html","lectures/course.html"}:continue
+        if rel=="java-tickets/index.html":
+            records.append({"t":"Билеты по Java", "u":"java-tickets/", "c":"Java", "k":"Экзамен",
+              "s":"Все 40 билетов по Java для подготовки к экзамену. Вопросы по теории, разбор программ и задания по программированию.",
+              "text":"билет билеты билетов билета java джава по экзамен экзаменационные подготовка вопросы 40 задания практика программирование"})
+            continue
         if rel.startswith("neural-network/"):
             # Index the visible glossary and question headings at their actual anchors.
             source=page.read_text(encoding="utf-8")

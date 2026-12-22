@@ -3,6 +3,7 @@ const domain="https://ksp-java-room-dec26.gememastervladimir.chatgpt.site";
 const demo=location.search==="?rehearsal";
 const params=new URLSearchParams(location.hash.slice(1));
 const join=get("join"),remote=get("remote"),entry=get("entry");
+if(get("studyLinks"))get("studyLinks").hidden=false;
 entry.hidden=true;
 const store="java-classroom-target-v1";
 const allowedAddress=raw=>{

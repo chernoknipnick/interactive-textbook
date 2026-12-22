@@ -1,5 +1,21 @@
 "use strict";
 const $ = id => document.getElementById(id);
+if($("studyLinks"))$("studyLinks").hidden=true;
+async function confirmDecision(final){
+  const title=final?"Сдать билет?":"Завершить задание?";
+  const text=final?"После сдачи изменить ответы нельзя.":"Вернуться к этому ответу после перехода нельзя.";
+  const dialog=$("decision");
+  if(!dialog?.showModal)return confirm(title+" "+text);
+  if(dialog.open)return false;
+  $("decisionTitle").textContent=title;
+  $("decisionText").textContent=text;
+  $("acceptDecision").textContent=final?"Подтвердить сдачу":"Завершить задание";
+  dialog.returnValue="cancel";
+  return new Promise(resolve=>{
+    dialog.addEventListener("close",()=>resolve(dialog.returnValue==="confirm"),{once:true});
+    dialog.showModal();
+  });
+}
 let sessionActive=true, offset=0, ticker;
 let attempt, observer, seq = 0, pending, pulse, timer, conflict, completing = false;
 let unconfirmed = null;
@@ -361,7 +377,7 @@ $("step").onclick=async()=>{
   const stage=attempt.stage, field=fields[Math.floor(stage/2)];
   if(stage%2){
     if(!field.value.trim()){status("Сначала напишите ответ.");field.focus();return;}
-    if(!confirm("Завершить задание? Изменить этот ответ потом нельзя."))return;
+    if(!await confirmDecision(false)||!editable()||conflict||stage!==attempt.stage)return;
   }
   setCompleting(true);
   try{
@@ -383,7 +399,7 @@ $("submit").onclick=async()=>{
   if (conflict || !editable() ) return;
   const empty=fields.find(f=>!f.value.trim());
   if(empty) {status("Перед сдачей заполните все три ответа."); empty.focus(); return;}
-  if(!confirm("Сдать билет сейчас? После сдачи изменить ответы нельзя."))return;
+  if(!await confirmDecision(true)||conflict)return;
   tick();
   if (!editable()) return;
   setCompleting(true);
