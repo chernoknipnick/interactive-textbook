@@ -37,7 +37,7 @@ function startOnline(){
   remote.hidden=join.hidden=true;
   entry.hidden=false;
   sessionStorage.removeItem(store);
-  import("./online.js").catch(()=>entry.textContent="Не удалось загрузить форму. Обновите страницу.");
+  import("./online.js?trace=1").catch(()=>entry.textContent="Не удалось загрузить форму. Обновите страницу.");
 }
 get("retry").onclick=online;
 get("internet").onclick=startOnline;
@@ -91,7 +91,7 @@ async function local(address,reference){
     const info=await r.json();
     window.examDraftPrefix=storage+"/"+info.login+"/";
     entry.hidden=form.hidden=true;
-    const script=document.createElement("script");script.src="./app.js";
+    const script=document.createElement("script");script.src="./app.js?trace=1";
     script.onerror=()=>message("Обновите страницу для загрузки билета.");
     document.head.append(script);
   }

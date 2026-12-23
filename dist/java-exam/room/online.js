@@ -20,6 +20,7 @@ window.examRequest=async(path,opt={})=>{
   let body=opt.body;
   if(body&&["/save","/step","/submit"].includes(path)){
     const input=JSON.parse(body);
+    if(input.edits)input.edits=await box.seal(input.edits,input.id+"/"+ticket+"/edits");
     input.answers=await Promise.all(input.answers.map((x,i)=>box.seal(x,input.id+"/"+ticket+"/"+i)));
     body=JSON.stringify(input);
   }
@@ -52,6 +53,8 @@ async function begin(){
   document.head.append(main);
 }
 function login(){
+  const study=document.getElementById("studyLinks");
+  if(study)study.hidden=false;
   form.hidden=false;entry.hidden=true;
   form.onsubmit=async e=>{
     e.preventDefault();

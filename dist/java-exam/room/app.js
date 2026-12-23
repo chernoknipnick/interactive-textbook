@@ -24,12 +24,35 @@ let checking, paused = false, detached = false, retryState = false, staleObserve
 const active = () => attempt && !attempt.finished && !detached;
 const editable = () => active() && !paused && !completing && !unconfirmed;
 const fields = [];
+// Only changes in the three answer fields. No keyboard or clipboard reads.
+let edits=[], previous=[], weight=0;
+const at=()=>Math.round(Date.now()+offset);
+function track(i,kind,selection){
+  const before=previous[i]??"", after=fields[i].value;
+  let l=0,r=0;
+  if(selection&&kind==="paste"&&after.startsWith(before.slice(0,selection[0]))&&after.endsWith(before.slice(selection[1]))&&after.length>=selection[0]+before.length-selection[1]){
+    l=selection[0];r=before.length-selection[1];
+  }else{
+    while(l<before.length&&l<after.length&&before[l]===after[l])l++;
+    while(r<before.length-l&&r<after.length-l&&before[before.length-1-r]===after[after.length-1-r])r++;
+  }
+  const inserted=after.slice(l,after.length-r);
+  const change=[at(),kind,l,before.length-r-l,inserted];
+  weight+=JSON.stringify(change).length+1;
+  edits.push(change);
+  previous[i]=after;
+  if(weight>30000 && new TextEncoder().encode(JSON.stringify(edits)).length>96000) {
+    edits=[[at(),"gap",0,0,after]];weight=after.length+50;
+  }
+}
 const status = message => { $("status").textContent = message; };
 const values = () => fields.map(field => field.value);
 const same = (left,right) => JSON.stringify(left) === JSON.stringify(right);
 const key = () => window.examDraftPrefix + attempt.id + "/" + attempt.ticket.id;
 
 async function post(path, body) {
+  const batch=body.answers&&edits.length?edits.slice():null;
+  if(batch)body.edits=JSON.stringify(batch);
   const res = await window.examRequest(path, {method: "POST", body: JSON.stringify(body)});
   const data = await res.json();
   if (!res.ok) {
@@ -42,6 +65,7 @@ async function post(path, body) {
     error.status = res.status;
     throw error;
   }
+  if(batch&&batch[0]===edits[0]){edits.splice(0,batch.length);weight=JSON.stringify(edits).length;}
   return data;
 }
 
@@ -50,7 +74,7 @@ function draft() {
 }
 function remember() {
   try {
-    localStorage.setItem(key(), JSON.stringify({rev:attempt.rev, base:attempt.answers, answers:values()}));
+    localStorage.setItem(key(), JSON.stringify({rev:attempt.rev, base:attempt.answers, answers:values(),edits}));
     deviceAvailable = true;
   } catch {deviceAvailable = false;}
 }
@@ -82,7 +106,7 @@ async function save(flush = false) {
     updateClock(saved);
     attempt.rev=saved.rev;
     attempt.answers=saved.answers;
-    dirty = !same(values(), attempt.answers);
+    dirty = edits.length>0 || !same(values(), attempt.answers);
     if (dirty) {remember(); queueSave();} else {forget(); status("Черновик сохранён на сервере.");}
   } catch (error) {reportError(error);}
   finally {pending = null;}
@@ -228,8 +252,8 @@ async function syncState() {
       attempt.stage=remote.stage;
       attempt.rev=remote.rev;
       attempt.answers=remote.answers;
-      if(same(values(),remote.answers)){dirty=false;forget();}
-      if (changed && !dirty) fields.forEach((f,i)=>f.value=remote.answers[i]);
+      if(same(values(),remote.answers)){dirty=false;edits=[];weight=0;forget();}
+      if (changed && !dirty) {fields.forEach((f,i)=>f.value=remote.answers[i]);previous=values();}
       if (dirty && changed && !same(values(),remote.answers)) {
         conflict=true;
         $("conflict").hidden=false;
@@ -270,7 +294,16 @@ function addField(label, prompt, code) {
   field.maxLength=16000;
   if(fields.length===2) field.className="code";
   const name = document.createElement("label"); name.htmlFor=field.id; name.textContent="Ответ "+(fields.length+1);
-  field.addEventListener("input", edit); card.append(name,field); $("questions").append(card); fields.push(field);
+  const i=fields.length;
+  let selection=null;
+  field.addEventListener("beforeinput",()=>{selection=[field.selectionStart,field.selectionEnd];});
+  field.addEventListener("input",e=>{
+    const type=e.inputType||"";
+    const kind=type.startsWith("insertFromPaste")?"paste":type==="insertFromDrop"?"drop":
+      type==="historyUndo"?"undo":type==="historyRedo"?"redo":type.startsWith("delete")?"delete":"edit";
+    track(i,kind,selection);selection=null;edit();
+  });
+  card.append(name,field); $("questions").append(card); fields.push(field);
 }
 
 function receipt() {
@@ -301,7 +334,10 @@ async function show() {
   const local = draft();
   const recovered = local && Array.isArray(local.answers) && local.answers.length===3 && local.answers.every(a=>typeof a==="string");
   fields.forEach((f,i)=>f.value=recovered ? local.answers[i] : attempt.answers[i]);
-  dirty = !same(values(),attempt.answers);
+  previous=values();
+  edits=recovered&&local.rev===attempt.rev&&Array.isArray(local.edits)?local.edits:[];
+  weight=JSON.stringify(edits).length;
+  dirty = edits.length>0 || !same(values(),attempt.answers);
   conflict = dirty && recovered && local.rev !== attempt.rev && !same(local.base,attempt.answers);
   $("conflict").hidden=!conflict;
   updateClock(attempt);
@@ -318,9 +354,10 @@ async function show() {
 
 $("restore").onclick=()=>{
   fields.forEach((f,i)=>f.value=attempt.answers[i]); dirty=false; conflict=false;
+  edits=[];weight=0;previous=values();
   $("conflict").hidden=true; forget(); updateControls(); status("Загружена версия с сервера.");
 };
-$("keep").onclick=()=>{conflict=false; $("conflict").hidden=true; updateControls(); edit();};
+$("keep").onclick=()=>{edits=[[at(),"gap",0,0,fields[Math.floor(attempt.stage/2)].value]];weight=JSON.stringify(edits).length;conflict=false; $("conflict").hidden=true; updateControls(); edit();};
 $("save").onclick=()=>{if(dirty) save(); else status("Последняя версия уже на сервере.");};
 function updateControls() {
   if (!active()) return;
@@ -464,7 +501,7 @@ $("swap").onclick=async()=>{
 };
 $("template").onclick=()=>{
   if(!editable()||fields[2].value.trim()){ $("output").textContent="Каркас можно вставить только в пустой редактор.";return;}
-  fields[2].value=attempt.starter;edit();fields[2].focus();
+  fields[2].value=attempt.starter;track(2,"template");edit();fields[2].focus();
 };
 $("run").onclick=async()=>{
   const code=fields[2].value;
@@ -535,12 +572,15 @@ function stopWaiting() {
 }
 $("ack").onchange=updateStart;
 $("start").onclick=async()=>{
+  if(!$("intro").textContent.includes("История работы.")){
+    status("Обновите страницу для ознакомления с новыми правилами.");return;
+  }
   if ($("start").disabled) return;
   starting=true;
   stopWaiting();
   updateStart();
   try {
-    attempt=await post("/start",{ack:$("ack").checked,stepwise:true});
+    attempt=await post("/start",{ack:$("ack").checked,stepwise:true,notice:1});
     await show();
   } catch (error) {
     if (error.status===401) return;
