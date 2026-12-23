@@ -25,7 +25,7 @@ async function online(){
     const r=await fetch(domain+"/api/ready",{signal:controller.signal,cache:"no-store",redirect:"error",credentials:"omit",headers:demo?{"X-Rehearsal":"1"}:{}});
     if(!r.ok||(await r.json()).service!=="java-2026")throw Error();
     if(controller.signal.aborted||remote.hidden)return;
-    get("notice").textContent="Онлайн-вход доступен по коду из 20 знаков.";
+    get("notice").textContent="Онлайн-вход доступен по 8 цифрам или полному коду.";
     get("internet").hidden=false;
     if(demo||location.hash==="#online"||sessionStorage.getItem("ksp-java-v1-exam"))startOnline();
   }catch{
@@ -37,7 +37,7 @@ function startOnline(){
   remote.hidden=join.hidden=true;
   entry.hidden=false;
   sessionStorage.removeItem(store);
-  import("./online.js?trace=1").catch(()=>entry.textContent="Не удалось загрузить форму. Обновите страницу.");
+  import("./online.js?pin=2").catch(()=>entry.textContent="Не удалось загрузить форму. Обновите страницу.");
 }
 get("retry").onclick=online;
 get("internet").onclick=startOnline;
@@ -91,7 +91,7 @@ async function local(address,reference){
     const info=await r.json();
     window.examDraftPrefix=storage+"/"+info.login+"/";
     entry.hidden=form.hidden=true;
-    const script=document.createElement("script");script.src="./app.js?trace=1";
+    const script=document.createElement("script");script.src="./app.js?pin=2";
     script.onerror=()=>message("Обновите страницу для загрузки билета.");
     document.head.append(script);
   }

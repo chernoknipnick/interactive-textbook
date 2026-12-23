@@ -64,7 +64,16 @@ function login(){
       const data=Object.fromEntries(new FormData(form));
       const name=data.name.trim().replace(/\s+/gu," ");
       if(name&&!/^[\p{L} .’'-]{2,80}$/u.test(name))return message("Проверьте фамилию и имя.");
-      if(!/^[a-f0-9]{20}$/i.test(data.code.replace(/[-\s]/g,"")))return message("Нужен онлайн-код из 20 знаков. Уточните его у преподавателя.");
+      const clean=data.code.replace(/[-\s]/g,"");
+      if(/^\d{8}$/.test(clean)){
+        message("Проверяем код…");
+        const {shortAccess}=await import("./pass.js");
+        const pass=await shortAccess(clean,demo?"test":"exam");
+        const res=await window.examRequest("/pass",{method:"POST",body:JSON.stringify({tag:pass.tag})});
+        const reply=await res.json();
+        if(!res.ok)return message(reply.error||"Проверьте код.");
+        data.code=await pass.read(reply.box);
+      }else if(!/^[a-f0-9]{20}$/i.test(clean))return message("Нужны 8 цифр или полный код из 20 знаков.");
       box=await identity(data.code);
       const r=await window.examRequest("/login",{method:"POST",body:JSON.stringify({name:await box.seal(name,"name"),code:box.proof})});
       const result=await r.json();

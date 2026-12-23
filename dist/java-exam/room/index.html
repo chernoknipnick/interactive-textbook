@@ -11,14 +11,14 @@
 <p id="network" role="status"></p><a id="direct" hidden rel="noreferrer">Открыть экзамен напрямую в локальной сети</a>
 </section>
 <section id="remote"><h2>Вход через интернет</h2>
-<p id="notice" role="status">Проверяем доступ для онлайн-кодов из 20 знаков…</p>
+<p id="notice" role="status">Проверяем доступ к онлайн-экзамену…</p>
 <button type="button" id="internet" hidden>Войти онлайн</button> <button class="secondary" id="retry" hidden>Проверить ещё раз</button></section>
 <noscript>Включите JavaScript в браузере для работы с билетом.</noscript>
         <form method="post" action="./" id="loginForm" autocomplete="off" hidden>
         <section><h2>Вход на экзамен</h2>
-        <p>Используйте онлайн-код преподавателя из 20 знаков. Имя и ответы шифруются в браузере и сохраняются на сервере. Преподаватель получает копию на свой компьютер. Для повторного входа используйте тот же код. Не передавайте его другим.</p>
+        <p>Введите 8 цифр с карточки. Подойдёт и полный код из 20 знаков. Не передавайте его другим. Имя и ответы шифруются в браузере и сохраняются на сервере с копией у преподавателя.</p>
         <label>Фамилия и имя<input name="name" maxlength="80" placeholder="Укажите при первом входе"></label>
-        <label>Личный код<input name="code" maxlength="30" required placeholder="XXXXX-XXXXX-XXXXX-XXXXX"></label>
+        <label>Личный код<input name="code" maxlength="30" required placeholder="8 цифр или полный код" autocomplete="off" spellcheck="false"></label>
         <button>Войти</button></section></form>
 
 <div class="bar" id="session" hidden><strong id="user"></strong><span id="studentGroup"></span><button class="secondary" id="logout">Выйти</button></div>
@@ -54,4 +54,4 @@
 <dialog id="decision" aria-labelledby="decisionTitle" aria-describedby="decisionText">
 <form method="dialog"><h2 id="decisionTitle"></h2><p id="decisionText"></p>
 <div class="bar"><button class="secondary" value="cancel" autofocus>Вернуться к ответу</button><button id="acceptDecision" value="confirm">Подтвердить</button></div></form></dialog>
-<script src="../../java-lab/runner.js"></script><script type="module" src="./session.js?trace=1"></script></body></html>
+<script src="../../java-lab/runner.js"></script><script type="module" src="./session.js?pin=2"></script></body></html>
